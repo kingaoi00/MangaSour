@@ -1,0 +1,10 @@
+{
+  "server_id": "extractor",
+  "version": "1.0.0",
+  "file_name": "extractor.js",
+  "links": {
+    "baseUrl": "",
+    "checkUrl": ""
+  },
+  "status": "not_applicable"
+}

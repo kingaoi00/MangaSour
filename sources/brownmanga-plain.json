@@ -1,0 +1,11 @@
+{
+  "server_id": "brownmanga",
+  "version": 1,
+  "file_name": "brownmanga.js",
+  "links": {
+    "baseUrl": "https://brownmanga.site",
+    "checkUrl": "https://brownmanga.site/browse"
+  },
+  "status": "blocked",
+  "js_scrape": ""
+}

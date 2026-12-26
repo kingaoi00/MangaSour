@@ -1,0 +1,11 @@
+{
+  "server_id": "komikstation",
+  "version": 1,
+  "file_name": "komikstation.js",
+  "links": {
+    "baseUrl": "https://komikstation.org",
+    "checkUrl": "https://komikstation.org/"
+  },
+  "status": "blocked",
+  "js_scrape": ""
+}

@@ -1,0 +1,11 @@
+{
+  "server_id": "mangafire",
+  "version": 1,
+  "file_name": "mangafire.js",
+  "links": {
+    "baseUrl": "https://mangafire.to",
+    "checkUrl": "https://mangafire.to/api/titles?page=1&limit=1"
+  },
+  "status": "blocked",
+  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://mangafire.to\";\n  function blocked() {\n    return { success: false, error: \"Mangafire returned HTTP 403 during direct public-site/API verification; no page/API structure was observable, so scraping is unavailable without bypassing access controls.\" };\n  }\n  function scrapeHome() { return blocked(); }\n  function scrapeSearch() { return blocked(); }\n  function scrapeDetails() { return blocked(); }\n  function scrapeChapters() { return blocked(); }\n  function scrapePages() { return blocked(); }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+}

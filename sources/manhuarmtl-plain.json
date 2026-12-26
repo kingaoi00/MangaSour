@@ -1,0 +1,11 @@
+{
+  "server_id": "manhuarmtl",
+  "version": 1,
+  "file_name": "manhuarmtl.js",
+  "links": {
+    "baseUrl": "https://manhuarmtl.com",
+    "checkUrl": "https://manhuarmtl.com/manga/?m_orderby=trending"
+  },
+  "status": "blocked",
+  "js_scrape": ""
+}

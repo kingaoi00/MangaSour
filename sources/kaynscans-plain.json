@@ -1,0 +1,11 @@
+{
+  "server_id": "kaynscans",
+  "version": "1.0.0",
+  "file_name": "kaynscans.js",
+  "links": {
+    "baseUrl": "https://kaynscans.com",
+    "checkUrl": "https://kaynscans.com/series?page=1"
+  },
+  "content_class": "محتوى مصوّر: مانغا/مانهوا/كوميكس",
+  "status": "restricted"
+}

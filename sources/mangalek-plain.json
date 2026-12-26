@@ -1,0 +1,11 @@
+{
+  "server_id": "mangalek",
+  "version": 1,
+  "file_name": "mangalek.js",
+  "links": {
+    "baseUrl": "https://mangaleknet.com",
+    "checkUrl": "https://mangaleknet.com/?s=&post_type=wp-manga&m_orderby=trending"
+  },
+  "status": "partial",
+  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://mangaleknet.com\";\n  var CHECK = \"https://mangaleknet.com/?s=&post_type=wp-manga&m_orderby=trending\";\n  var HEADERS = JSON.stringify({ \"User-Agent\": \"Mozilla/5.0\" });\n\n  function fail(message) {\n    return { success: false, error: message };\n  }\n\n  function getPublicPage(url) {\n    try {\n      var response = window.HikariBridge.nativeHttpGet(url, HEADERS);\n      if (typeof response !== \"string\" || !response) {\n        return fail(\"تعذر جلب الصفحة العامة؛ أعد الموقع حجب الطلب أو لم يُرجع HTML.\");\n      }\n      var doc = new DOMParser().parseFromString(response, \"text/html\");\n      var text = (doc.body && doc.body.textContent || \"\").trim();\n      if (!doc.body || !text) {\n        return fail(\"لم يتوفر HTML قابل للقراءة من الصفحة العامة.\");\n      }\n      return { success: true, data: { url: url, document: doc, text: text } };\n    } catch (e) {\n      return fail(\"فشل طلب الصفحة العامة: \" + String(e && e.message || e));\n    }\n  }\n\n  function blocked(url) {\n    var result = getPublicPage(url);\n    if (!result.success) return result;\n    return fail(\"الصفحة استجابت في بيئة التشغيل، لكن لا تتوفر بنية DOM موثقة من المصدر لبناء نتيجة موثوقة؛ لم تُخمن محددات.\");\n  }\n\n  return {\n    scrapeHome: function () { return blocked(BASE + \"/manga/\"); },\n    scrapeSearch: function (query) {\n      var url = CHECK.replace(\"?s=&\", \"?s=\" + encodeURIComponent(query || \"\") + \"&\");\n      return blocked(url);\n    },\n    scrapeDetails: function (url) { return blocked(url); },\n    scrapeChapters: function (url) { return blocked(url); },\n    scrapePages: function (url) { return blocked(url); }\n  };\n})();\n"
+}
