@@ -6,6 +6,7 @@
     "baseUrl": "https://komikstation.org",
     "checkUrl": "https://komikstation.org/"
   },
-  "status": "blocked",
-  "js_scrape": ""
+  "status": "no-adapter-in-archive",
+  "js_scrape": "",
+  "tabs": []
 }

@@ -6,5 +6,42 @@
     "baseUrl": "https://kolnovel.com",
     "checkUrl": "https://kolnovel.com/series/?order=popular"
   },
-  "js_scrape": "var Scraper = (function(){\n  var base = 'https://kolnovel.com';\n  function get(url) { return window.HikariBridge.nativeHttpGet(url, JSON.stringify({})); }\n  function doc(html) { return new DOMParser().parseFromString(html, 'text/html'); }\n  function text(el) { return el ? el.textContent.replace(/\\\\s+/g, ' ').trim() : ''; }\n  function abs(href) { try { return new URL(href, base).href; } catch (e) { return href || ''; } }\n  function result(data) { return {success:true, data:data}; }\n  function fail(e) { return {success:false, error:String(e && e.message ? e.message : e)}; }\n  function cards(d) {\n    return Array.prototype.slice.call(d.querySelectorAll('.kol-series-archive__cover-column')).map(function(card) {\n      var a = card.querySelector('a[href*=\"/series/\"]');\n      var title = text(a);\n      var item = {title:title, url:a ? abs(a.getAttribute('href')) : '', contentType:'novel'};\n      var img = card.querySelector('img'); if (img) item.cover = img.getAttribute('src') || img.getAttribute('data-src') || '';\n      item.summary = text(card);\n      return item;\n    }).filter(function(x){ return x.title && x.url; });\n  }\n  function scrapeHome() {\n    try { var d=doc(get(base+'/series/?order=popular')); return result(cards(d)); } catch(e) { return fail(e); }\n  }\n  function scrapeSearch(query) {\n    try { var d=doc(get(base+'/?s='+encodeURIComponent(query || '')+'&post_type=series')); return result(cards(d)); } catch(e) { return fail(e); }\n  }\n  function scrapeDetails(url) {\n    try {\n      var d=doc(get(abs(url)));\n      var h=d.querySelector('h1');\n      var title=text(h);\n      var synopsis=d.querySelector('.kol-series-dossier__description, .kol-series-dossier__summary');\n      var chapters=Array.prototype.slice.call(d.querySelectorAll('.kol-series-chapter')).map(function(c){var a=c.querySelector('a[href]'); return a?{title:text(a),url:abs(a.getAttribute('href')),contentType:'novel'}:null;}).filter(Boolean);\n      return result({title:title,url:abs(url),contentType:'novel',summary:text(synopsis),chapters:chapters});\n    } catch(e) { return fail(e); }\n  }\n  function scrapeChapters(url) {\n    try { var d=doc(get(abs(url))); return result(Array.prototype.slice.call(d.querySelectorAll('.kol-series-chapter')).map(function(c){var a=c.querySelector('a[href]'); return a?{title:text(a),url:abs(a.getAttribute('href')),contentType:'novel'}:null;}).filter(Boolean)); } catch(e) { return fail(e); }\n  }\n  function scrapePages(url) {\n    try {\n      var d=doc(get(abs(url)));\n      var title=d.querySelector('h1.kol-chapter-context__title');\n      var body=d.querySelector('.kol-chapter-reading');\n      return result({contentType:'novel',title:text(title),url:abs(url),content:text(body)});\n    } catch(e) { return fail(e); }\n  }\n  return {scrapeHome:scrapeHome,scrapeSearch:scrapeSearch,scrapeDetails:scrapeDetails,scrapeChapters:scrapeChapters,scrapePages:scrapePages};\n})();\n"
+  "js_scrape": "var Scraper = (function(){\n  var base = 'https://kolnovel.com';\n  function get(url) { return window.HikariBridge.nativeHttpGet(url, JSON.stringify({})); }\n  function doc(html) { return new DOMParser().parseFromString(html, 'text/html'); }\n  function text(el) { return el ? el.textContent.replace(/\\\\s+/g, ' ').trim() : ''; }\n  function abs(href) { try { return new URL(href, base).href; } catch (e) { return href || ''; } }\n  function result(data) { return {success:true, data:data}; }\n  function fail(e) { return {success:false, error:String(e && e.message ? e.message : e)}; }\n  function cards(d) {\n    return Array.prototype.slice.call(d.querySelectorAll('.kol-series-archive__cover-column')).map(function(card) {\n      var a = card.querySelector('a[href*=\"/series/\"]');\n      var title = text(a);\n      var item = {title:title, url:a ? abs(a.getAttribute('href')) : '', contentType:'novel'};\n      var img = card.querySelector('img'); if (img) item.cover = img.getAttribute('src') || img.getAttribute('data-src') || '';\n      item.summary = text(card);\n      return item;\n    }).filter(function(x){ return x.title && x.url; });\n  }\n  var homeSections = [\n    {id:'popular',label:'الأكثر شعبية',options:{section:'popular'}},\n    {id:'latest',label:'الأحدث تحديثًا',options:{section:'latest'}},\n    {id:'japanese',label:'اليابانية',options:{section:'japanese'}}\n  ];\n  function getHomeSections() { return homeSections; }\n  function scrapeHome(options) {\n    try {\n      options = options || {};\n      var section = options.section || 'popular';\n      var url = base + '/series/?';\n      if (section === 'popular') url += 'order=popular';\n      else if (section === 'latest') url += 'order=update';\n      else if (section === 'japanese') url += 'type%5B%5D=japanese&status=&order=';\n      else return fail(new Error('Unknown home section: ' + section));\n      var page = parseInt(options.page, 10);\n      if (page > 1) url += '&paged=' + page;\n      var d=doc(get(url)); return result(cards(d));\n    } catch(e) { return fail(e); }\n  }\n  function scrapeSearch(query) {\n    try { var d=doc(get(base+'/?s='+encodeURIComponent(query || '')+'&post_type=series')); return result(cards(d)); } catch(e) { return fail(e); }\n  }\n  function scrapeDetails(url) {\n    try {\n      var d=doc(get(abs(url)));\n      var h=d.querySelector('h1');\n      var title=text(h);\n      var synopsis=d.querySelector('.kol-series-dossier__description, .kol-series-dossier__summary');\n      var chapters=Array.prototype.slice.call(d.querySelectorAll('.kol-series-chapter')).map(function(c){var a=c.querySelector('a[href]'); return a?{title:text(a),url:abs(a.getAttribute('href')),contentType:'novel'}:null;}).filter(Boolean);\n      return result({title:title,url:abs(url),contentType:'novel',summary:text(synopsis),chapters:chapters});\n    } catch(e) { return fail(e); }\n  }\n  function scrapeChapters(url) {\n    try { var d=doc(get(abs(url))); return result(Array.prototype.slice.call(d.querySelectorAll('.kol-series-chapter')).map(function(c){var a=c.querySelector('a[href]'); return a?{title:text(a),url:abs(a.getAttribute('href')),contentType:'novel'}:null;}).filter(Boolean)); } catch(e) { return fail(e); }\n  }\n  function scrapePages(url) {\n    try {\n      var d=doc(get(abs(url)));\n      var title=d.querySelector('h1.kol-chapter-context__title');\n      var body=d.querySelector('.kol-chapter-reading');\n      return result({contentType:'novel',title:text(title),url:abs(url),content:text(body)});\n    } catch(e) { return fail(e); }\n  }\n  return {scrapeHome:scrapeHome,getHomeSections:getHomeSections,scrapeSearch:scrapeSearch,scrapeDetails:scrapeDetails,scrapeChapters:scrapeChapters,scrapePages:scrapePages};\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "popular",
+      "label": "الأكثر شعبية",
+      "options": {
+        "section": "popular"
+      }
+    },
+    {
+      "id": "latest",
+      "label": "الأحدث تحديثًا",
+      "options": {
+        "section": "latest"
+      }
+    },
+    {
+      "id": "japanese",
+      "label": "اليابانية",
+      "options": {
+        "section": "japanese"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "الأكثر شعبية",
+      "query": "{\"section\":\"popular\"}"
+    },
+    {
+      "title": "الأحدث تحديثًا",
+      "query": "{\"section\":\"latest\"}"
+    },
+    {
+      "title": "اليابانية",
+      "query": "{\"section\":\"japanese\"}"
+    }
+  ]
 }

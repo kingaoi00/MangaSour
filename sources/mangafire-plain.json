@@ -6,6 +6,13 @@
     "baseUrl": "https://mangafire.to",
     "checkUrl": "https://mangafire.to/api/titles?page=1&limit=1"
   },
-  "status": "blocked",
-  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://mangafire.to\";\n  function blocked() {\n    return { success: false, error: \"Mangafire returned HTTP 403 during direct public-site/API verification; no page/API structure was observable, so scraping is unavailable without bypassing access controls.\" };\n  }\n  function scrapeHome() { return blocked(); }\n  function scrapeSearch() { return blocked(); }\n  function scrapeDetails() { return blocked(); }\n  function scrapeChapters() { return blocked(); }\n  function scrapePages() { return blocked(); }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+  "status": "partial",
+  "home_sections": [],
+  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://mangafire.to\";\n  var HOME_SECTIONS = [];\n  function blocked() {\n    return { success: false, error: \"Mangafire public API checkUrl produced no extractable response; homepage and browse pages are readable, but no verified section-specific endpoint or scrape adapter is available.\" };\n  }\n  function scrapeHome(options) { return blocked(); }\n  function scrapeSearch() { return blocked(); }\n  function scrapeDetails() { return blocked(); }\n  function scrapeChapters() { return blocked(); }\n  function scrapePages() { return blocked(); }\n  function getHomeSections() { return HOME_SECTIONS; }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages, getHomeSections: getHomeSections };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "tabs": [
+    {
+      "title": "الرئيسية",
+      "query": "{}"
+    }
+  ]
 }

@@ -6,5 +6,75 @@
     "baseUrl": "https://violetmanga.com",
     "checkUrl": "https://violetmanga.com/comics/?order=popular"
   },
-  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://violetmanga.com\";\n  var HEADERS = JSON.stringify({ \"User-Agent\": \"Mozilla/5.0\" });\n\n  function ok(data) { return { success: true, data: data }; }\n  function fail(error) { return { success: false, error: String(error || \"Request failed\") }; }\n  function text(node) { return node ? (node.textContent || \"\").replace(/\\s+/g, \" \").trim() : \"\"; }\n  function absolute(value, base) {\n    if (!value) return \"\";\n    try { return new URL(value, base || BASE).href; } catch (_) { return value; }\n  }\n  function getDoc(url) {\n    var response = window.HikariBridge.nativeHttpGet(url, HEADERS);\n    if (response && typeof response.then === \"function\") {\n      return response.then(function (html) { return new DOMParser().parseFromString(String(html), \"text/html\"); });\n    }\n    return new DOMParser().parseFromString(String(response), \"text/html\");\n  }\n  function perform(url, parser) {\n    try {\n      var result = getDoc(url);\n      if (result && typeof result.then === \"function\") {\n        return result.then(function (doc) { return ok(parser(doc, url)); }).catch(function (e) { return fail(e && e.message || e); });\n      }\n      return ok(parser(result, url));\n    } catch (e) { return fail(e && e.message || e); }\n  }\n  function comicLinks(doc, base) {\n    var out = [], seen = {};\n    Array.prototype.forEach.call(doc.querySelectorAll('a[href*=\"/comics/\"]'), function (a) {\n      var href = absolute(a.getAttribute(\"href\"), base);\n      if (!/^https:\\/\\/violetmanga\\.com\\/comics\\/[^/?#]+\\/?$/.test(href) || /\\/comics\\/list-mode\\/?$/.test(href) || seen[href]) return;\n      var title = text(a);\n      if (!title) return;\n      seen[href] = true;\n      var img = a.querySelector(\"img\");\n      out.push({ title: title, url: href, image: img ? absolute(img.getAttribute(\"src\") || img.getAttribute(\"data-src\"), base) : \"\" });\n    });\n    return out;\n  }\n  function scrapeHome() {\n    return perform(BASE + \"/\", function (doc, url) { return { contentType: \"comic\", url: url, items: comicLinks(doc, url) }; });\n  }\n  function scrapeSearch(query, page) {\n    var q = encodeURIComponent(query || \"\");\n    var url = BASE + \"/?s=\" + q + \"&post_type=comic\";\n    if (page && Number(page) > 1) url += \"&paged=\" + encodeURIComponent(Number(page));\n    return perform(url, function (doc, finalUrl) { return { contentType: \"comic\", query: query || \"\", url: finalUrl, items: comicLinks(doc, finalUrl) }; });\n  }\n  function scrapeDetails(url) {\n    return perform(absolute(url), function (doc, finalUrl) {\n      var titleNode = doc.querySelector(\"h1.entry-title\");\n      var title = text(titleNode);\n      if (!title) throw new Error(\"No series title found\");\n      var chapters = [];\n      Array.prototype.forEach.call(doc.querySelectorAll('a[href*=\"chapter-\"]'), function (a) {\n        var href = absolute(a.getAttribute(\"href\"), finalUrl), label = text(a);\n        if (href.indexOf(\"violetmanga.com/\") < 0 || !label || chapters.some(function (c) { return c.url === href; })) return;\n        chapters.push({ title: label, url: href });\n      });\n      var synopsis = \"\";\n      var headings = Array.prototype.slice.call(doc.querySelectorAll(\"h2\"));\n      headings.some(function (h) {\n        if (/^Synopsis$/i.test(text(h))) { synopsis = text(h.nextElementSibling); return true; }\n        return false;\n      });\n      var cover = doc.querySelector(\".thumb img, .summary_image img\");\n      return { contentType: \"comic\", title: title, url: finalUrl, synopsis: synopsis, image: cover ? absolute(cover.getAttribute(\"src\") || cover.getAttribute(\"data-src\"), finalUrl) : \"\", chapters: chapters };\n    });\n  }\n  function scrapeChapters(url) {\n    return perform(absolute(url), function (doc, finalUrl) {\n      var items = [];\n      Array.prototype.forEach.call(doc.querySelectorAll('a[href*=\"chapter-\"]'), function (a) {\n        var href = absolute(a.getAttribute(\"href\"), finalUrl), label = text(a);\n        if (href.indexOf(\"violetmanga.com/\") < 0 || !label || items.some(function (c) { return c.url === href; })) return;\n        items.push({ title: label, url: href });\n      });\n      return { contentType: \"comic\", seriesUrl: finalUrl, chapters: items };\n    });\n  }\n  function scrapePages(url) {\n    return perform(absolute(url), function (doc, finalUrl) {\n      var root = doc.querySelector(\".readerarea\") || doc.querySelector(\".chapterbody\");\n      var pages = [];\n      if (root) Array.prototype.forEach.call(root.querySelectorAll(\"img\"), function (img) {\n        var src = img.getAttribute(\"data-src\") || img.getAttribute(\"src\") || img.getAttribute(\"data-lazy-src\");\n        if (!src || /readerarea\\.svg|\\.svg(?:[?#]|$)/i.test(src)) return;\n        pages.push({ url: absolute(src, finalUrl) });\n      });\n      return { contentType: \"comic\", chapterUrl: finalUrl, pages: pages };\n    });\n  }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://violetmanga.com\";\n  var HEADERS = JSON.stringify({ \"User-Agent\": \"Mozilla/5.0\" });\n  var HOME_SECTIONS = [\n    { id: \"popular\", label: \"Popular\", options: { section: \"popular\" } },\n    { id: \"latest\", label: \"Latest\", options: { section: \"latest\" } },\n    { id: \"completed\", label: \"Completed\", options: { section: \"completed\" } },\n    { id: \"type-manga\", label: \"Manga\", options: { section: \"type-manga\" } },\n    { id: \"type-manhwa\", label: \"Manhwa\", options: { section: \"type-manhwa\" } },\n    { id: \"type-novel\", label: \"Novel\", options: { section: \"type-novel\" } }\n  ];\n\n  function ok(data) { return { success: true, data: data }; }\n  function fail(error) { return { success: false, error: String(error || \"Request failed\") }; }\n  function text(node) { return node ? (node.textContent || \"\").replace(/\\s+/g, \" \").trim() : \"\"; }\n  function absolute(value, base) {\n    if (!value) return \"\";\n    try { return new URL(value, base || BASE).href; } catch (_) { return value; }\n  }\n  function getDoc(url) {\n    var response = window.HikariBridge.nativeHttpGet(url, HEADERS);\n    if (response && typeof response.then === \"function\") {\n      return response.then(function (html) { return new DOMParser().parseFromString(String(html), \"text/html\"); });\n    }\n    return new DOMParser().parseFromString(String(response), \"text/html\");\n  }\n  function perform(url, parser) {\n    try {\n      var result = getDoc(url);\n      if (result && typeof result.then === \"function\") {\n        return result.then(function (doc) { return ok(parser(doc, url)); }).catch(function (e) { return fail(e && e.message || e); });\n      }\n      return ok(parser(result, url));\n    } catch (e) { return fail(e && e.message || e); }\n  }\n  function comicLinks(doc, base) {\n    var out = [], seen = {};\n    Array.prototype.forEach.call(doc.querySelectorAll('a[href*=\"/comics/\"]'), function (a) {\n      var href = absolute(a.getAttribute(\"href\"), base);\n      if (!/^https:\\/\\/violetmanga\\.com\\/comics\\/[^/?#]+\\/?$/.test(href) || /\\/comics\\/list-mode\\/?$/.test(href) || seen[href]) return;\n      var title = text(a);\n      if (!title) return;\n      seen[href] = true;\n      var img = a.querySelector(\"img\");\n      out.push({ title: title, url: href, image: img ? absolute(img.getAttribute(\"src\") || img.getAttribute(\"data-src\"), base) : \"\" });\n    });\n    return out;\n  }\n  function getHomeSections() {\n    return HOME_SECTIONS.map(function (section) {\n      return { id: section.id, label: section.label, options: { section: section.options.section } };\n    });\n  }\n  function scrapeHome(options) {\n    options = options || {};\n    var url = BASE + \"/\";\n    if (options.section) {\n      var routes = {\n        \"popular\": \"/comics/?order=popular\",\n        \"latest\": \"/comics/?status&type&order=latest\",\n        \"completed\": \"/comics/?status=completed&type&order=latest\",\n        \"type-manga\": \"/comics/?type=manga\",\n        \"type-manhwa\": \"/comics/?type=manhwa\",\n        \"type-novel\": \"/comics/?type=novel\"\n      };\n      if (!routes[options.section]) return fail(\"Unknown home section: \" + options.section);\n      url = BASE + routes[options.section];\n      if (options.page && Number(options.page) > 1) url += \"&page=\" + encodeURIComponent(Math.floor(Number(options.page)));\n    }\n    return perform(url, function (doc, finalUrl) { return { contentType: \"comic\", url: finalUrl, items: comicLinks(doc, finalUrl) }; });\n  }\n  function scrapeSearch(query, page) {\n    var q = encodeURIComponent(query || \"\");\n    var url = BASE + \"/?s=\" + q + \"&post_type=comic\";\n    if (page && Number(page) > 1) url += \"&paged=\" + encodeURIComponent(Number(page));\n    return perform(url, function (doc, finalUrl) { return { contentType: \"comic\", query: query || \"\", url: finalUrl, items: comicLinks(doc, finalUrl) }; });\n  }\n  function scrapeDetails(url) {\n    return perform(absolute(url), function (doc, finalUrl) {\n      var titleNode = doc.querySelector(\"h1.entry-title\");\n      var title = text(titleNode);\n      if (!title) throw new Error(\"No series title found\");\n      var chapters = [];\n      Array.prototype.forEach.call(doc.querySelectorAll('a[href*=\"chapter-\"]'), function (a) {\n        var href = absolute(a.getAttribute(\"href\"), finalUrl), label = text(a);\n        if (href.indexOf(\"violetmanga.com/\") < 0 || !label || chapters.some(function (c) { return c.url === href; })) return;\n        chapters.push({ title: label, url: href });\n      });\n      var synopsis = \"\";\n      var headings = Array.prototype.slice.call(doc.querySelectorAll(\"h2\"));\n      headings.some(function (h) {\n        if (/^Synopsis$/i.test(text(h))) { synopsis = text(h.nextElementSibling); return true; }\n        return false;\n      });\n      var cover = doc.querySelector(\".thumb img, .summary_image img\");\n      return { contentType: \"comic\", title: title, url: finalUrl, synopsis: synopsis, image: cover ? absolute(cover.getAttribute(\"src\") || cover.getAttribute(\"data-src\"), finalUrl) : \"\", chapters: chapters };\n    });\n  }\n  function scrapeChapters(url) {\n    return perform(absolute(url), function (doc, finalUrl) {\n      var items = [];\n      Array.prototype.forEach.call(doc.querySelectorAll('a[href*=\"chapter-\"]'), function (a) {\n        var href = absolute(a.getAttribute(\"href\"), finalUrl), label = text(a);\n        if (href.indexOf(\"violetmanga.com/\") < 0 || !label || items.some(function (c) { return c.url === href; })) return;\n        items.push({ title: label, url: href });\n      });\n      return { contentType: \"comic\", seriesUrl: finalUrl, chapters: items };\n    });\n  }\n  function scrapePages(url) {\n    return perform(absolute(url), function (doc, finalUrl) {\n      var root = doc.querySelector(\".readerarea\") || doc.querySelector(\".chapterbody\");\n      var pages = [];\n      if (root) Array.prototype.forEach.call(root.querySelectorAll(\"img\"), function (img) {\n        var src = img.getAttribute(\"data-src\") || img.getAttribute(\"src\") || img.getAttribute(\"data-lazy-src\");\n        if (!src || /readerarea\\.svg|\\.svg(?:[?#]|$)/i.test(src)) return;\n        pages.push({ url: absolute(src, finalUrl) });\n      });\n      return { contentType: \"comic\", chapterUrl: finalUrl, pages: pages };\n    });\n  }\n  return { scrapeHome: scrapeHome, getHomeSections: getHomeSections, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "popular",
+      "label": "Popular",
+      "options": {
+        "section": "popular"
+      }
+    },
+    {
+      "id": "latest",
+      "label": "Latest",
+      "options": {
+        "section": "latest"
+      }
+    },
+    {
+      "id": "completed",
+      "label": "Completed",
+      "options": {
+        "section": "completed"
+      }
+    },
+    {
+      "id": "type-manga",
+      "label": "Manga",
+      "options": {
+        "section": "type-manga"
+      }
+    },
+    {
+      "id": "type-manhwa",
+      "label": "Manhwa",
+      "options": {
+        "section": "type-manhwa"
+      }
+    },
+    {
+      "id": "type-novel",
+      "label": "Novel",
+      "options": {
+        "section": "type-novel"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "Popular",
+      "query": "{\"section\":\"popular\"}"
+    },
+    {
+      "title": "Latest",
+      "query": "{\"section\":\"latest\"}"
+    },
+    {
+      "title": "Completed",
+      "query": "{\"section\":\"completed\"}"
+    },
+    {
+      "title": "Manga",
+      "query": "{\"section\":\"type-manga\"}"
+    },
+    {
+      "title": "Manhwa",
+      "query": "{\"section\":\"type-manhwa\"}"
+    },
+    {
+      "title": "Novel",
+      "query": "{\"section\":\"type-novel\"}"
+    }
+  ]
 }

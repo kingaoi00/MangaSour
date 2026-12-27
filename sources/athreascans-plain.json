@@ -6,5 +6,284 @@
     "baseUrl": "https://athreascans.com",
     "checkUrl": "https://athreascans.com/manga/?order=popular"
   },
-  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://athreascans.com\";\n\n  function fail(error) { return { success: false, error: String(error || \"Request failed\") }; }\n  function text(el) { return el ? (el.textContent || \"\").replace(/\\\\s+/g, \" \").trim() : \"\"; }\n  function getAttr(el, name) { return el ? (el.getAttribute(name) || \"\") : \"\"; }\n  function abs(url, base) {\n    if (!url) return \"\";\n    try { return new URL(url, base || BASE).href; } catch (_) { return url; }\n  }\n  async function load(url) {\n    var response = await window.HikariBridge.nativeHttpGet(url, JSON.stringify({ \"User-Agent\": \"Mozilla/5.0\" }));\n    if (typeof response === \"string\") return response;\n    if (response && typeof response.body === \"string\") return response.body;\n    if (response && typeof response.data === \"string\") return response.data;\n    throw new Error(\"Unexpected HTTP response\");\n  }\n  function parse(html) { return new DOMParser().parseFromString(html, \"text/html\"); }\n  function seriesCards(doc, base) {\n    var out = [], seen = {};\n    Array.prototype.forEach.call(doc.querySelectorAll(\"a.series[href]\"), function (a) {\n      var href = abs(getAttr(a, \"href\"), base);\n      if (!href || seen[href]) return;\n      seen[href] = true;\n      var image = a.querySelector(\"img\");\n      var title = text(a) || getAttr(image, \"alt\") || getAttr(image, \"title\");\n      if (title || image) out.push({ title: title, url: href, cover: abs(getAttr(image, \"src\") || getAttr(image, \"data-src\"), base) });\n    });\n    return out;\n  }\n  async function scrapeHome(url) {\n    try {\n      url = url || BASE + \"/\";\n      var doc = parse(await load(url));\n      return { success: true, data: { contentType: \"comic\", items: seriesCards(doc, url) } };\n    } catch (e) { return fail(e && e.message); }\n  }\n  async function scrapeSearch(query, page) {\n    try {\n      var url = BASE + \"/?s=\" + encodeURIComponent(query || \"\") + \"&post_type=wp-manga\";\n      if (page && Number(page) > 1) url += \"&paged=\" + encodeURIComponent(page);\n      var doc = parse(await load(url));\n      return { success: true, data: { contentType: \"comic\", items: seriesCards(doc, url) } };\n    } catch (e) { return fail(e && e.message); }\n  }\n  async function scrapeDetails(url) {\n    try {\n      var doc = parse(await load(url));\n      var titleEl = doc.querySelector(\".entry-title\");\n      var cover = doc.querySelector(\"img.wp-post-image\");\n      var chapters = Array.prototype.map.call(doc.querySelectorAll(\"#athrp-chapter-list .arp-chapter-row[href]\"), function (a) {\n        return { title: text(a), url: abs(getAttr(a, \"href\"), url) };\n      });\n      var descEl = doc.querySelector(\".seriestucont, .manga-info\");\n      var genres = Array.prototype.map.call(doc.querySelectorAll(\".seriestugenre a\"), function (a) { return text(a); }).filter(Boolean);\n      return { success: true, data: { contentType: \"comic\", title: text(titleEl), url: url, cover: abs(getAttr(cover, \"src\"), url), description: text(descEl), genres: genres, chapters: chapters } };\n    } catch (e) { return fail(e && e.message); }\n  }\n  async function scrapeChapters(url) {\n    try {\n      var doc = parse(await load(url));\n      var items = Array.prototype.map.call(doc.querySelectorAll(\"#athrp-chapter-list .arp-chapter-row[href]\"), function (a) {\n        return { title: text(a), url: abs(getAttr(a, \"href\"), url) };\n      });\n      return { success: true, data: { contentType: \"comic\", items: items } };\n    } catch (e) { return fail(e && e.message); }\n  }\n  async function scrapePages(url) {\n    try {\n      var doc = parse(await load(url));\n      var items = Array.prototype.map.call(doc.querySelectorAll(\".wmu-attached-images img.wmu-attached-image\"), function (img) {\n        return { imageUrl: abs(getAttr(img, \"src\") || getAttr(img, \"wmu-data-src\"), url), title: getAttr(img, \"alt\") || getAttr(img, \"title\") };\n      }).filter(function (item) { return !!item.imageUrl; });\n      return { success: true, data: { contentType: \"comic\", items: items } };\n    } catch (e) { return fail(e && e.message); }\n  }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://athreascans.com\";\n\n  function fail(error) { return { success: false, error: String(error || \"Request failed\") }; }\n  function text(el) { return el ? (el.textContent || \"\").replace(/\\\\s+/g, \" \").trim() : \"\"; }\n  function getAttr(el, name) { return el ? (el.getAttribute(name) || \"\") : \"\"; }\n  function abs(url, base) {\n    if (!url) return \"\";\n    try { return new URL(url, base || BASE).href; } catch (_) { return url; }\n  }\n  async function load(url) {\n    var response = await window.HikariBridge.nativeHttpGet(url, JSON.stringify({ \"User-Agent\": \"Mozilla/5.0\" }));\n    if (typeof response === \"string\") return response;\n    if (response && typeof response.body === \"string\") return response.body;\n    if (response && typeof response.data === \"string\") return response.data;\n    throw new Error(\"Unexpected HTTP response\");\n  }\n  function parse(html) { return new DOMParser().parseFromString(html, \"text/html\"); }\n  function seriesCards(doc, base) {\n    var out = [], seen = {};\n    Array.prototype.forEach.call(doc.querySelectorAll(\"a.series[href]\"), function (a) {\n      var href = abs(getAttr(a, \"href\"), base);\n      if (!href || seen[href]) return;\n      seen[href] = true;\n      var image = a.querySelector(\"img\");\n      var title = text(a) || getAttr(image, \"alt\") || getAttr(image, \"title\");\n      if (title || image) out.push({ title: title, url: href, cover: abs(getAttr(image, \"src\") || getAttr(image, \"data-src\"), base) });\n    });\n    return out;\n  }\n  var HOME_SECTIONS = [\n    {\n        \"id\": \"latest\",\n        \"label\": \"الأحدث\",\n        \"options\": {\n            \"section\": \"latest\"\n        }\n    },\n    {\n        \"id\": \"genre_action\",\n        \"label\": \"Action\",\n        \"options\": {\n            \"section\": \"genre_action\",\n            \"genre\": \"action\"\n        }\n    },\n    {\n        \"id\": \"genre_adventure\",\n        \"label\": \"Adventure\",\n        \"options\": {\n            \"section\": \"genre_adventure\",\n            \"genre\": \"adventure\"\n        }\n    },\n    {\n        \"id\": \"genre_drama\",\n        \"label\": \"Drama\",\n        \"options\": {\n            \"section\": \"genre_drama\",\n            \"genre\": \"drama\"\n        }\n    },\n    {\n        \"id\": \"genre_fantasy\",\n        \"label\": \"Fantasy\",\n        \"options\": {\n            \"section\": \"genre_fantasy\",\n            \"genre\": \"fantasy\"\n        }\n    },\n    {\n        \"id\": \"genre_romance\",\n        \"label\": \"Romance\",\n        \"options\": {\n            \"section\": \"genre_romance\",\n            \"genre\": \"romance\"\n        }\n    },\n    {\n        \"id\": \"genre_smut\",\n        \"label\": \"Smut\",\n        \"options\": {\n            \"section\": \"genre_smut\",\n            \"genre\": \"smut\"\n        }\n    },\n    {\n        \"id\": \"genre_yuri\",\n        \"label\": \"Yuri\",\n        \"options\": {\n            \"section\": \"genre_yuri\",\n            \"genre\": \"yuri\"\n        }\n    },\n    {\n        \"id\": \"genre_sci_fi\",\n        \"label\": \"Sci-fi\",\n        \"options\": {\n            \"section\": \"genre_sci_fi\",\n            \"genre\": \"sci-fi\"\n        }\n    },\n    {\n        \"id\": \"genre_shoujo_ai\",\n        \"label\": \"Shoujo Ai\",\n        \"options\": {\n            \"section\": \"genre_shoujo_ai\",\n            \"genre\": \"shoujo-ai\"\n        }\n    },\n    {\n        \"id\": \"genre_adult\",\n        \"label\": \"Adult\",\n        \"options\": {\n            \"section\": \"genre_adult\",\n            \"genre\": \"adult\"\n        }\n    },\n    {\n        \"id\": \"genre_josei\",\n        \"label\": \"Josei\",\n        \"options\": {\n            \"section\": \"genre_josei\",\n            \"genre\": \"josei\"\n        }\n    },\n    {\n        \"id\": \"genre_supernatural\",\n        \"label\": \"Supernatural\",\n        \"options\": {\n            \"section\": \"genre_supernatural\",\n            \"genre\": \"supernatural\"\n        }\n    },\n    {\n        \"id\": \"genre_mature\",\n        \"label\": \"Mature\",\n        \"options\": {\n            \"section\": \"genre_mature\",\n            \"genre\": \"mature\"\n        }\n    },\n    {\n        \"id\": \"genre_ecchi\",\n        \"label\": \"Ecchi\",\n        \"options\": {\n            \"section\": \"genre_ecchi\",\n            \"genre\": \"ecchi\"\n        }\n    },\n    {\n        \"id\": \"genre_school_life\",\n        \"label\": \"School Life\",\n        \"options\": {\n            \"section\": \"genre_school_life\",\n            \"genre\": \"school-life\"\n        }\n    },\n    {\n        \"id\": \"genre_slice_of_life\",\n        \"label\": \"Slice of Life\",\n        \"options\": {\n            \"section\": \"genre_slice_of_life\",\n            \"genre\": \"slice-of-life\"\n        }\n    },\n    {\n        \"id\": \"genre_comedy\",\n        \"label\": \"Comedy\",\n        \"options\": {\n            \"section\": \"genre_comedy\",\n            \"genre\": \"comedy\"\n        }\n    },\n    {\n        \"id\": \"genre_historical\",\n        \"label\": \"Historical\",\n        \"options\": {\n            \"section\": \"genre_historical\",\n            \"genre\": \"historical\"\n        }\n    },\n    {\n        \"id\": \"genre_isekai\",\n        \"label\": \"Isekai\",\n        \"options\": {\n            \"section\": \"genre_isekai\",\n            \"genre\": \"isekai\"\n        }\n    },\n    {\n        \"id\": \"genre_mystery\",\n        \"label\": \"Mystery\",\n        \"options\": {\n            \"section\": \"genre_mystery\",\n            \"genre\": \"mystery\"\n        }\n    },\n    {\n        \"id\": \"genre_office_workers\",\n        \"label\": \"Office Workers\",\n        \"options\": {\n            \"section\": \"genre_office_workers\",\n            \"genre\": \"office-workers\"\n        }\n    },\n    {\n        \"id\": \"genre_childhood_friends\",\n        \"label\": \"Childhood Friends\",\n        \"options\": {\n            \"section\": \"genre_childhood_friends\",\n            \"genre\": \"childhood-friends\"\n        }\n    }\n];\n  function getHomeSections() { return HOME_SECTIONS; }\n  async function scrapeHome(options) {\n    try {\n      var url;\n      if (typeof options === \"string\") { url = options; options = {}; }\n      options = options || {};\n      if (options.section === \"latest\") url = BASE + \"/manga/?order=update\";\n      else if (options.genre) url = BASE + \"/manga/?genre%5B%5D=\" + encodeURIComponent(options.genre) + \"&status=&type=&order=\";\n      else url = (typeof options.url === \"string\" && options.url) || BASE + \"/\";\n      if (options.page && Number(options.page) > 1) url += (url.indexOf(\"?\") >= 0 ? \"&\" : \"?\") + \"page=\" + encodeURIComponent(options.page);\n      var doc = parse(await load(url));\n      return { success: true, data: { contentType: \"comic\", items: seriesCards(doc, url) } };\n    } catch (e) { return fail(e && e.message); }\n  }\n  async function scrapeSearch(query, page) {\n    try {\n      var url = BASE + \"/?s=\" + encodeURIComponent(query || \"\") + \"&post_type=wp-manga\";\n      if (page && Number(page) > 1) url += \"&paged=\" + encodeURIComponent(page);\n      var doc = parse(await load(url));\n      return { success: true, data: { contentType: \"comic\", items: seriesCards(doc, url) } };\n    } catch (e) { return fail(e && e.message); }\n  }\n  async function scrapeDetails(url) {\n    try {\n      var doc = parse(await load(url));\n      var titleEl = doc.querySelector(\".entry-title\");\n      var cover = doc.querySelector(\"img.wp-post-image\");\n      var chapters = Array.prototype.map.call(doc.querySelectorAll(\"#athrp-chapter-list .arp-chapter-row[href]\"), function (a) {\n        return { title: text(a), url: abs(getAttr(a, \"href\"), url) };\n      });\n      var descEl = doc.querySelector(\".seriestucont, .manga-info\");\n      var genres = Array.prototype.map.call(doc.querySelectorAll(\".seriestugenre a\"), function (a) { return text(a); }).filter(Boolean);\n      return { success: true, data: { contentType: \"comic\", title: text(titleEl), url: url, cover: abs(getAttr(cover, \"src\"), url), description: text(descEl), genres: genres, chapters: chapters } };\n    } catch (e) { return fail(e && e.message); }\n  }\n  async function scrapeChapters(url) {\n    try {\n      var doc = parse(await load(url));\n      var items = Array.prototype.map.call(doc.querySelectorAll(\"#athrp-chapter-list .arp-chapter-row[href]\"), function (a) {\n        return { title: text(a), url: abs(getAttr(a, \"href\"), url) };\n      });\n      return { success: true, data: { contentType: \"comic\", items: items } };\n    } catch (e) { return fail(e && e.message); }\n  }\n  async function scrapePages(url) {\n    try {\n      var doc = parse(await load(url));\n      var items = Array.prototype.map.call(doc.querySelectorAll(\".wmu-attached-images img.wmu-attached-image\"), function (img) {\n        return { imageUrl: abs(getAttr(img, \"src\") || getAttr(img, \"wmu-data-src\"), url), title: getAttr(img, \"alt\") || getAttr(img, \"title\") };\n      }).filter(function (item) { return !!item.imageUrl; });\n      return { success: true, data: { contentType: \"comic\", items: items } };\n    } catch (e) { return fail(e && e.message); }\n  }\n  return { scrapeHome: scrapeHome, getHomeSections: getHomeSections, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "latest",
+      "label": "الأحدث",
+      "options": {
+        "section": "latest"
+      }
+    },
+    {
+      "id": "genre_action",
+      "label": "Action",
+      "options": {
+        "section": "genre_action",
+        "genre": "action"
+      }
+    },
+    {
+      "id": "genre_adventure",
+      "label": "Adventure",
+      "options": {
+        "section": "genre_adventure",
+        "genre": "adventure"
+      }
+    },
+    {
+      "id": "genre_drama",
+      "label": "Drama",
+      "options": {
+        "section": "genre_drama",
+        "genre": "drama"
+      }
+    },
+    {
+      "id": "genre_fantasy",
+      "label": "Fantasy",
+      "options": {
+        "section": "genre_fantasy",
+        "genre": "fantasy"
+      }
+    },
+    {
+      "id": "genre_romance",
+      "label": "Romance",
+      "options": {
+        "section": "genre_romance",
+        "genre": "romance"
+      }
+    },
+    {
+      "id": "genre_smut",
+      "label": "Smut",
+      "options": {
+        "section": "genre_smut",
+        "genre": "smut"
+      }
+    },
+    {
+      "id": "genre_yuri",
+      "label": "Yuri",
+      "options": {
+        "section": "genre_yuri",
+        "genre": "yuri"
+      }
+    },
+    {
+      "id": "genre_sci_fi",
+      "label": "Sci-fi",
+      "options": {
+        "section": "genre_sci_fi",
+        "genre": "sci-fi"
+      }
+    },
+    {
+      "id": "genre_shoujo_ai",
+      "label": "Shoujo Ai",
+      "options": {
+        "section": "genre_shoujo_ai",
+        "genre": "shoujo-ai"
+      }
+    },
+    {
+      "id": "genre_adult",
+      "label": "Adult",
+      "options": {
+        "section": "genre_adult",
+        "genre": "adult"
+      }
+    },
+    {
+      "id": "genre_josei",
+      "label": "Josei",
+      "options": {
+        "section": "genre_josei",
+        "genre": "josei"
+      }
+    },
+    {
+      "id": "genre_supernatural",
+      "label": "Supernatural",
+      "options": {
+        "section": "genre_supernatural",
+        "genre": "supernatural"
+      }
+    },
+    {
+      "id": "genre_mature",
+      "label": "Mature",
+      "options": {
+        "section": "genre_mature",
+        "genre": "mature"
+      }
+    },
+    {
+      "id": "genre_ecchi",
+      "label": "Ecchi",
+      "options": {
+        "section": "genre_ecchi",
+        "genre": "ecchi"
+      }
+    },
+    {
+      "id": "genre_school_life",
+      "label": "School Life",
+      "options": {
+        "section": "genre_school_life",
+        "genre": "school-life"
+      }
+    },
+    {
+      "id": "genre_slice_of_life",
+      "label": "Slice of Life",
+      "options": {
+        "section": "genre_slice_of_life",
+        "genre": "slice-of-life"
+      }
+    },
+    {
+      "id": "genre_comedy",
+      "label": "Comedy",
+      "options": {
+        "section": "genre_comedy",
+        "genre": "comedy"
+      }
+    },
+    {
+      "id": "genre_historical",
+      "label": "Historical",
+      "options": {
+        "section": "genre_historical",
+        "genre": "historical"
+      }
+    },
+    {
+      "id": "genre_isekai",
+      "label": "Isekai",
+      "options": {
+        "section": "genre_isekai",
+        "genre": "isekai"
+      }
+    },
+    {
+      "id": "genre_mystery",
+      "label": "Mystery",
+      "options": {
+        "section": "genre_mystery",
+        "genre": "mystery"
+      }
+    },
+    {
+      "id": "genre_office_workers",
+      "label": "Office Workers",
+      "options": {
+        "section": "genre_office_workers",
+        "genre": "office-workers"
+      }
+    },
+    {
+      "id": "genre_childhood_friends",
+      "label": "Childhood Friends",
+      "options": {
+        "section": "genre_childhood_friends",
+        "genre": "childhood-friends"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "الأحدث",
+      "query": "{\"section\":\"latest\"}"
+    },
+    {
+      "title": "Action",
+      "query": "{\"section\":\"genre_action\",\"genre\":\"action\"}"
+    },
+    {
+      "title": "Adventure",
+      "query": "{\"section\":\"genre_adventure\",\"genre\":\"adventure\"}"
+    },
+    {
+      "title": "Drama",
+      "query": "{\"section\":\"genre_drama\",\"genre\":\"drama\"}"
+    },
+    {
+      "title": "Fantasy",
+      "query": "{\"section\":\"genre_fantasy\",\"genre\":\"fantasy\"}"
+    },
+    {
+      "title": "Romance",
+      "query": "{\"section\":\"genre_romance\",\"genre\":\"romance\"}"
+    },
+    {
+      "title": "Smut",
+      "query": "{\"section\":\"genre_smut\",\"genre\":\"smut\"}"
+    },
+    {
+      "title": "Yuri",
+      "query": "{\"section\":\"genre_yuri\",\"genre\":\"yuri\"}"
+    },
+    {
+      "title": "Sci-fi",
+      "query": "{\"section\":\"genre_sci_fi\",\"genre\":\"sci-fi\"}"
+    },
+    {
+      "title": "Shoujo Ai",
+      "query": "{\"section\":\"genre_shoujo_ai\",\"genre\":\"shoujo-ai\"}"
+    },
+    {
+      "title": "Adult",
+      "query": "{\"section\":\"genre_adult\",\"genre\":\"adult\"}"
+    },
+    {
+      "title": "Josei",
+      "query": "{\"section\":\"genre_josei\",\"genre\":\"josei\"}"
+    },
+    {
+      "title": "Supernatural",
+      "query": "{\"section\":\"genre_supernatural\",\"genre\":\"supernatural\"}"
+    },
+    {
+      "title": "Mature",
+      "query": "{\"section\":\"genre_mature\",\"genre\":\"mature\"}"
+    },
+    {
+      "title": "Ecchi",
+      "query": "{\"section\":\"genre_ecchi\",\"genre\":\"ecchi\"}"
+    },
+    {
+      "title": "School Life",
+      "query": "{\"section\":\"genre_school_life\",\"genre\":\"school-life\"}"
+    },
+    {
+      "title": "Slice of Life",
+      "query": "{\"section\":\"genre_slice_of_life\",\"genre\":\"slice-of-life\"}"
+    },
+    {
+      "title": "Comedy",
+      "query": "{\"section\":\"genre_comedy\",\"genre\":\"comedy\"}"
+    },
+    {
+      "title": "Historical",
+      "query": "{\"section\":\"genre_historical\",\"genre\":\"historical\"}"
+    },
+    {
+      "title": "Isekai",
+      "query": "{\"section\":\"genre_isekai\",\"genre\":\"isekai\"}"
+    },
+    {
+      "title": "Mystery",
+      "query": "{\"section\":\"genre_mystery\",\"genre\":\"mystery\"}"
+    },
+    {
+      "title": "Office Workers",
+      "query": "{\"section\":\"genre_office_workers\",\"genre\":\"office-workers\"}"
+    },
+    {
+      "title": "Childhood Friends",
+      "query": "{\"section\":\"genre_childhood_friends\",\"genre\":\"childhood-friends\"}"
+    }
+  ]
 }

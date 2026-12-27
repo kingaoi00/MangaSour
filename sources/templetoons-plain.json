@@ -6,6 +6,8 @@
     "baseUrl": "https://templecomic.com",
     "checkUrl": "https://templecomic.com/comics"
   },
-  "status": "blocked",
-  "js_scrape": ""
+  "status": "no-adapter-in-archive",
+  "home_sections": [],
+  "js_scrape": "",
+  "tabs": []
 }

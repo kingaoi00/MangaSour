@@ -8,5 +8,86 @@
   },
   "is_adult": true,
   "status": "plain-source",
-  "js_scrape": "/* Hentai18: public HTML adapter, Hikari private source. Adults only. */\nvar Scraper = (function () {\n  \"use strict\";\n  var BASE = \"https://hentai18.net\";\n  function absolute(value, base) {\n    var parsed = new URL(value || \"\", base || BASE + \"/\");\n    if (parsed.protocol !== \"https:\" || parsed.hostname !== \"hentai18.net\") throw new Error(\"Invalid site URL\");\n    return parsed.href;\n  }\n  function text(node) { return (node && node.textContent || \"\").replace(/\\s+/g, \" \").trim(); }\n  function attribute(node, key) { return node ? node.getAttribute(key) || \"\" : \"\"; }\n  function imageUrl(value, base) {\n    if (!value) return \"\";\n    var u = new URL(value.trim(), base || BASE + \"/\");\n    return u.protocol === \"https:\" ? u.href : \"\";\n  }\n  function request(url, cookies, userAgent) {\n    var h = { \"Accept\": \"text/html\", \"User-Agent\": userAgent || \"Mozilla/5.0\" };\n    if (cookies) h.Cookie = cookies;\n    return Promise.resolve().then(function () { return window.HikariBridge.nativeHttpGet(url, JSON.stringify(h)); }).then(function (r) {\n      if (r && typeof r === \"object\" && typeof r.status === \"number\" && r.status >= 400) throw new Error(\"Site HTTP \" + r.status);\n      var html = typeof r === \"string\" ? r : r && (r.body || r.data || r.responseText);\n      if (typeof html !== \"string\" || !html.trim()) throw new Error(\"Site returned no HTML text\");\n      return new DOMParser().parseFromString(html, \"text/html\");\n    });\n  }\n  function result(promise) {\n    return promise.then(function (data) { return { success: true, data: data }; }).catch(function (e) {\n      return { success: false, error: String(e && e.message || e) };\n    });\n  }\n  function cards(doc) {\n    var seen = {}, out = [];\n    Array.prototype.forEach.call(doc.querySelectorAll(\"article.hx-card\"), function (card) {\n      var a = card.querySelector(\"a.hx-card-cover[href]\");\n      var titleNode = card.querySelector(\".hx-card-title a\");\n      var img = card.querySelector(\"img\");\n      if (!a) return;\n      var url;\n      try { url = absolute(attribute(a, \"href\")); } catch (_) { return; }\n      if (!/^\\/read-hentai\\/[^/]+\\/?$/.test(new URL(url).pathname) || /-ch\\d+\\/?$/.test(new URL(url).pathname) || seen[url]) return;\n      var title = text(titleNode) || attribute(img, \"alt\");\n      if (!title) return;\n      seen[url] = true;\n      out.push({ title: title, url: url, image: imageUrl(attribute(img, \"data-src\") || attribute(img, \"src\")), contentType: \"image\", is_adult: true });\n    });\n    return out;\n  }\n  function listing(url, cookies, userAgent) {\n    return request(url, cookies, userAgent).then(function (doc) {\n      var items = cards(doc), next = doc.querySelector('a[rel=\"next\"]');\n      if (!items.length) throw new Error(\"No readable source cards were found in public HTML\");\n      var nextUrl = null;\n      try { if (next) nextUrl = absolute(attribute(next, \"href\"), url); } catch (_) {}\n      return { contentType: \"image\", items: items, nextUrl: nextUrl };\n    });\n  }\n  function scrapeHome(options, cookies, userAgent) {\n    return result(listing(BASE + \"/category/manga\", cookies, userAgent));\n  }\n  function scrapeSearch(query, cookies, userAgent, page) {\n    if (!String(query || \"\").trim()) return Promise.resolve({ success: false, error: \"Search query is required\" });\n    var url = BASE + \"/search?s=\" + encodeURIComponent(String(query));\n    if (Number(page) > 1) url += \"&page=\" + encodeURIComponent(String(page));\n    return result(listing(url, cookies, userAgent));\n  }\n  function chapterList(doc) {\n    var seen = {}, chapters = [];\n    Array.prototype.forEach.call(doc.querySelectorAll(\"#chapter-list a.hx-ep[href]\"), function (a) {\n      var url; try { url = absolute(attribute(a, \"href\")); } catch (_) { return; }\n      if (seen[url] || !/-ch\\d+\\/?$/.test(new URL(url).pathname)) return;\n      seen[url] = true;\n      chapters.push({ title: text(a), url: url });\n    });\n    return chapters;\n  }\n  function details(url, cookies, userAgent) {\n    var target = absolute(url);\n    if (!/^\\/read-hentai\\/[^/]+\\/?$/.test(new URL(target).pathname) || /-ch\\d+\\/?$/.test(new URL(target).pathname)) throw new Error(\"Invalid series URL\");\n    return request(target, cookies, userAgent).then(function (doc) {\n      var title = text(doc.querySelector(\"h1\")), cover = doc.querySelector('meta[property=\"og:image\"]');\n      if (!title) throw new Error(\"Series heading not found in public HTML\");\n      var description = doc.querySelector('meta[property=\"og:description\"]');\n      return { title: title, url: target, image: imageUrl(attribute(cover, \"content\")), description: attribute(description, \"content\"), contentType: \"image\", is_adult: true, chapters: chapterList(doc) };\n    });\n  }\n  function scrapeDetails(url, cookies, userAgent) { return result(Promise.resolve().then(function () { return details(url, cookies, userAgent); })); }\n  function scrapeChapters(url, cookies, userAgent) {\n    return result(Promise.resolve().then(function () { return details(url, cookies, userAgent); }).then(function (d) {\n      if (!d.chapters.length) throw new Error(\"No chapter links found in public HTML\");\n      return { contentType: \"image\", chapters: d.chapters };\n    }));\n  }\n  function scrapePages(url, cookies, userAgent) {\n    return result(Promise.resolve().then(function () {\n      var target = absolute(url);\n      if (!/^\\/read-hentai\\/[^/]+-ch\\d+\\/?$/.test(new URL(target).pathname)) throw new Error(\"Invalid chapter URL\");\n      return request(target, cookies, userAgent).then(function (doc) {\n        var pages = [];\n        Array.prototype.forEach.call(doc.querySelectorAll(\".hx-pages img[data-page]\"), function (img) {\n          var src = imageUrl(attribute(img, \"data-src\") || attribute(img, \"src\"), target);\n          if (src) pages.push({ page_num: pages.length + 1, img_url: src });\n        });\n        if (!pages.length) throw new Error(\"No reader images found in public HTML\");\n        return { contentType: \"image\", pages: pages };\n      });\n    }));\n  }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+  "js_scrape": "/* Hentai18: public HTML adapter, Hikari private source. Adults only. */\nvar Scraper = (function () {\n  \"use strict\";\n  var BASE = \"https://hentai18.net\";\n  function absolute(value, base) {\n    var parsed = new URL(value || \"\", base || BASE + \"/\");\n    if (parsed.protocol !== \"https:\" || parsed.hostname !== \"hentai18.net\") throw new Error(\"Invalid site URL\");\n    return parsed.href;\n  }\n  function text(node) { return (node && node.textContent || \"\").replace(/\\s+/g, \" \").trim(); }\n  function attribute(node, key) { return node ? node.getAttribute(key) || \"\" : \"\"; }\n  function imageUrl(value, base) {\n    if (!value) return \"\";\n    var u = new URL(value.trim(), base || BASE + \"/\");\n    return u.protocol === \"https:\" ? u.href : \"\";\n  }\n  function request(url, cookies, userAgent) {\n    var h = { \"Accept\": \"text/html\", \"User-Agent\": userAgent || \"Mozilla/5.0\" };\n    if (cookies) h.Cookie = cookies;\n    return Promise.resolve().then(function () { return window.HikariBridge.nativeHttpGet(url, JSON.stringify(h)); }).then(function (r) {\n      if (r && typeof r === \"object\" && typeof r.status === \"number\" && r.status >= 400) throw new Error(\"Site HTTP \" + r.status);\n      var html = typeof r === \"string\" ? r : r && (r.body || r.data || r.responseText);\n      if (typeof html !== \"string\" || !html.trim()) throw new Error(\"Site returned no HTML text\");\n      return new DOMParser().parseFromString(html, \"text/html\");\n    });\n  }\n  function result(promise) {\n    return promise.then(function (data) { return { success: true, data: data }; }).catch(function (e) {\n      return { success: false, error: String(e && e.message || e) };\n    });\n  }\n  function cards(doc) {\n    var seen = {}, out = [];\n    Array.prototype.forEach.call(doc.querySelectorAll(\"article.hx-card\"), function (card) {\n      var a = card.querySelector(\"a.hx-card-cover[href]\");\n      var titleNode = card.querySelector(\".hx-card-title a\");\n      var img = card.querySelector(\"img\");\n      if (!a) return;\n      var url;\n      try { url = absolute(attribute(a, \"href\")); } catch (_) { return; }\n      if (!/^\\/read-hentai\\/[^/]+\\/?$/.test(new URL(url).pathname) || /-ch\\d+\\/?$/.test(new URL(url).pathname) || seen[url]) return;\n      var title = text(titleNode) || attribute(img, \"alt\");\n      if (!title) return;\n      seen[url] = true;\n      out.push({ title: title, url: url, image: imageUrl(attribute(img, \"data-src\") || attribute(img, \"src\")), contentType: \"image\", is_adult: true });\n    });\n    return out;\n  }\n  function listing(url, cookies, userAgent) {\n    return request(url, cookies, userAgent).then(function (doc) {\n      var items = cards(doc), next = doc.querySelector('a[rel=\"next\"]');\n      if (!items.length) throw new Error(\"No readable source cards were found in public HTML\");\n      var nextUrl = null;\n      try { if (next) nextUrl = absolute(attribute(next, \"href\"), url); } catch (_) {}\n      return { contentType: \"image\", items: items, nextUrl: nextUrl };\n    });\n  }\n  var HOME_SECTIONS = [\n    { id: \"latest\", label: \"Latest updates\", path: \"/new-manga-hentai\" },\n    { id: \"top\", label: \"Top / most viewed\", path: \"/top-hentai\" },\n    { id: \"completed\", label: \"Completed\", path: \"/completed-manhwa-hentai\" },\n    { id: \"manga\", label: \"Manga\", path: \"/category/manga\" },\n    { id: \"manhwa\", label: \"Manhwa\", path: \"/category/manhwa\" },\n    { id: \"doujinshi\", label: \"Doujinshi\", path: \"/category/doujinshi\" },\n    { id: \"raw\", label: \"Manhwa Raw\", path: \"/manhwa-raw\" }\n  ];\n  function getHomeSections() {\n    return HOME_SECTIONS.map(function (section) {\n      return { id: section.id, label: section.label, options: { section: section.id } };\n    });\n  }\n  function scrapeHome(options, cookies, userAgent) {\n    options = options || {};\n    var sectionId = options.section || \"manga\", section = null;\n    for (var i = 0; i < HOME_SECTIONS.length; i++) {\n      if (HOME_SECTIONS[i].id === sectionId) { section = HOME_SECTIONS[i]; break; }\n    }\n    if (!section) return Promise.resolve({ success: false, error: \"Unknown home section\" });\n    var url = BASE + section.path, page = Number(options.page);\n    if (page > 1 && isFinite(page)) url += \"?page=\" + encodeURIComponent(String(Math.floor(page)));\n    return result(listing(url, cookies, userAgent));\n  }\n  function scrapeSearch(query, cookies, userAgent, page) {\n    if (!String(query || \"\").trim()) return Promise.resolve({ success: false, error: \"Search query is required\" });\n    var url = BASE + \"/search?s=\" + encodeURIComponent(String(query));\n    if (Number(page) > 1) url += \"&page=\" + encodeURIComponent(String(page));\n    return result(listing(url, cookies, userAgent));\n  }\n  function chapterList(doc) {\n    var seen = {}, chapters = [];\n    Array.prototype.forEach.call(doc.querySelectorAll(\"#chapter-list a.hx-ep[href]\"), function (a) {\n      var url; try { url = absolute(attribute(a, \"href\")); } catch (_) { return; }\n      if (seen[url] || !/-ch\\d+\\/?$/.test(new URL(url).pathname)) return;\n      seen[url] = true;\n      chapters.push({ title: text(a), url: url });\n    });\n    return chapters;\n  }\n  function details(url, cookies, userAgent) {\n    var target = absolute(url);\n    if (!/^\\/read-hentai\\/[^/]+\\/?$/.test(new URL(target).pathname) || /-ch\\d+\\/?$/.test(new URL(target).pathname)) throw new Error(\"Invalid series URL\");\n    return request(target, cookies, userAgent).then(function (doc) {\n      var title = text(doc.querySelector(\"h1\")), cover = doc.querySelector('meta[property=\"og:image\"]');\n      if (!title) throw new Error(\"Series heading not found in public HTML\");\n      var description = doc.querySelector('meta[property=\"og:description\"]');\n      return { title: title, url: target, image: imageUrl(attribute(cover, \"content\")), description: attribute(description, \"content\"), contentType: \"image\", is_adult: true, chapters: chapterList(doc) };\n    });\n  }\n  function scrapeDetails(url, cookies, userAgent) { return result(Promise.resolve().then(function () { return details(url, cookies, userAgent); })); }\n  function scrapeChapters(url, cookies, userAgent) {\n    return result(Promise.resolve().then(function () { return details(url, cookies, userAgent); }).then(function (d) {\n      if (!d.chapters.length) throw new Error(\"No chapter links found in public HTML\");\n      return { contentType: \"image\", chapters: d.chapters };\n    }));\n  }\n  function scrapePages(url, cookies, userAgent) {\n    return result(Promise.resolve().then(function () {\n      var target = absolute(url);\n      if (!/^\\/read-hentai\\/[^/]+-ch\\d+\\/?$/.test(new URL(target).pathname)) throw new Error(\"Invalid chapter URL\");\n      return request(target, cookies, userAgent).then(function (doc) {\n        var pages = [];\n        Array.prototype.forEach.call(doc.querySelectorAll(\".hx-pages img[data-page]\"), function (img) {\n          var src = imageUrl(attribute(img, \"data-src\") || attribute(img, \"src\"), target);\n          if (src) pages.push({ page_num: pages.length + 1, img_url: src });\n        });\n        if (!pages.length) throw new Error(\"No reader images found in public HTML\");\n        return { contentType: \"image\", pages: pages };\n      });\n    }));\n  }\n  return { scrapeHome: scrapeHome, getHomeSections: getHomeSections, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "latest",
+      "label": "Latest updates",
+      "options": {
+        "section": "latest"
+      }
+    },
+    {
+      "id": "top",
+      "label": "Top / most viewed",
+      "options": {
+        "section": "top"
+      }
+    },
+    {
+      "id": "completed",
+      "label": "Completed",
+      "options": {
+        "section": "completed"
+      }
+    },
+    {
+      "id": "manga",
+      "label": "Manga",
+      "options": {
+        "section": "manga"
+      }
+    },
+    {
+      "id": "manhwa",
+      "label": "Manhwa",
+      "options": {
+        "section": "manhwa"
+      }
+    },
+    {
+      "id": "doujinshi",
+      "label": "Doujinshi",
+      "options": {
+        "section": "doujinshi"
+      }
+    },
+    {
+      "id": "raw",
+      "label": "Manhwa Raw",
+      "options": {
+        "section": "raw"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "Latest updates",
+      "query": "{\"section\":\"latest\"}"
+    },
+    {
+      "title": "Top / most viewed",
+      "query": "{\"section\":\"top\"}"
+    },
+    {
+      "title": "Completed",
+      "query": "{\"section\":\"completed\"}"
+    },
+    {
+      "title": "Manga",
+      "query": "{\"section\":\"manga\"}"
+    },
+    {
+      "title": "Manhwa",
+      "query": "{\"section\":\"manhwa\"}"
+    },
+    {
+      "title": "Doujinshi",
+      "query": "{\"section\":\"doujinshi\"}"
+    },
+    {
+      "title": "Manhwa Raw",
+      "query": "{\"section\":\"raw\"}"
+    }
+  ]
 }

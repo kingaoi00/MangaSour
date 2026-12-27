@@ -6,5 +6,240 @@
     "baseUrl": "https://mangatek.com",
     "checkUrl": "https://mangatek.com/manga-list?sort=latest"
   },
-  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://mangatek.com\";\n  var HEADERS = JSON.stringify({ \"User-Agent\": \"Mozilla/5.0\" });\n  function fail(message) { return { success: false, error: message }; }\n  function get(url) {\n    return window.HikariBridge.nativeHttpGet(url, HEADERS).then(function (response) {\n      if (!response || response.status < 200 || response.status >= 400) throw new Error(\"HTTP request failed\");\n      return new DOMParser().parseFromString(response.body || response.text || \"\", \"text/html\");\n    });\n  }\n  function text(node) { return node ? node.textContent.replace(/\\s+/g, \" \").trim() : \"\"; }\n  function absolute(path) { return new URL(path, BASE).href; }\n  function cards(doc) {\n    return Array.prototype.map.call(doc.querySelectorAll(\"a.manga-card[href^='/manga/']\"), function (a) {\n      var img = a.querySelector(\"img\");\n      return { title: img && img.getAttribute(\"alt\") || text(a.querySelector(\"h3\")), url: absolute(a.getAttribute(\"href\")), cover: img ? img.getAttribute(\"src\") : \"\", contentType: \"image\" };\n    }).filter(function (x) { return x.title; });\n  }\n  function scrapeHome() {\n    return get(BASE + \"/\").then(function (doc) { return { success: true, data: { contentType: \"image\", items: cards(doc) } }; }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapeSearch(query) {\n    var q = String(query || \"\").trim().toLocaleLowerCase();\n    if (!q) return Promise.resolve(fail(\"أدخل عبارة بحث\"));\n    return get(BASE + \"/manga-list?sort=latest\").then(function (doc) {\n      var items = cards(doc).filter(function (x) { return x.title.toLocaleLowerCase().indexOf(q) !== -1; });\n      return { success: true, data: { contentType: \"image\", query: query, items: items, note: \"تصفية العناصر الموجودة في HTML للفهرس المعروض؛ لم يُتحقق من مسار بحث عام مخصص.\" } };\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapeDetails(url) {\n    return get(url).then(function (doc) {\n      var title = text(doc.querySelector(\"h1\"));\n      var description = text(doc.querySelector(\"main p\"));\n      var chapters = Array.prototype.map.call(doc.querySelectorAll(\"a[href^='/reader/']\"), function (a) {\n        return { title: text(a.querySelector(\"h3\")) || text(a), url: absolute(a.getAttribute(\"href\")) };\n      }).filter(function (x) { return x.title; });\n      var cover = doc.querySelector(\"main img[src*='/covers/']\");\n      var genres = Array.prototype.map.call(doc.querySelectorAll(\"a[href*='genres=']\"), text).filter(Boolean);\n      return { success: true, data: { contentType: \"image\", title: title, url: url, description: description, cover: cover ? cover.getAttribute(\"src\") : \"\", genres: genres, chapters: chapters } };\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapeChapters(url) {\n    return get(url).then(function (doc) {\n      var chapters = Array.prototype.map.call(doc.querySelectorAll(\"a[href^='/reader/']\"), function (a) {\n        return { title: text(a.querySelector(\"h3\")) || text(a), url: absolute(a.getAttribute(\"href\")) };\n      }).filter(function (x) { return x.title; });\n      return { success: true, data: { contentType: \"image\", chapters: chapters } };\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapePages(url) {\n    return get(url).then(function (doc) {\n      var island = doc.querySelector(\"astro-island[component-url*='ChapterImageViewer']\");\n      if (!island) return fail(\"لم تُعثر على مكوّن قارئ الفصل العام في الصفحة\");\n      var props = island.getAttribute(\"props\") || \"\";\n      var matches = props.match(/https:\\/\\/img\\.mangatek\\.com\\/[^\\\\\"<> ]+/g) || [];\n      var pages = matches.map(function (src) { return src.replace(/&amp;/g, \"&\"); });\n      if (!pages.length) return fail(\"لم تتضمن حالة القارئ العامة أي روابط صور متاحة\");\n      return { success: true, data: { contentType: \"image\", pages: pages } };\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://mangatek.com\";\n  var HEADERS = JSON.stringify({ \"User-Agent\": \"Mozilla/5.0\" });\n  function fail(message) { return { success: false, error: message }; }\n  function get(url) {\n    return window.HikariBridge.nativeHttpGet(url, HEADERS).then(function (response) {\n      if (!response || response.status < 200 || response.status >= 400) throw new Error(\"HTTP request failed\");\n      return new DOMParser().parseFromString(response.body || response.text || \"\", \"text/html\");\n    });\n  }\n  function text(node) { return node ? node.textContent.replace(/\\s+/g, \" \").trim() : \"\"; }\n  function absolute(path) { return new URL(path, BASE).href; }\n  function cards(doc) {\n    return Array.prototype.map.call(doc.querySelectorAll(\"a.manga-card[href^='/manga/']\"), function (a) {\n      var img = a.querySelector(\"img\");\n      return { title: img && img.getAttribute(\"alt\") || text(a.querySelector(\"h3\")), url: absolute(a.getAttribute(\"href\")), cover: img ? img.getAttribute(\"src\") : \"\", contentType: \"image\" };\n    }).filter(function (x) { return x.title; });\n  }\n  var HOME_SECTIONS = [\n    { id: \"latest\", label: \"الأحدث\", options: { section: \"latest\" } },\n    { id: \"popular\", label: \"الأكثر شعبية\", options: { section: \"popular\" } },\n    { id: \"trending_day\", label: \"الرائج اليوم\", options: { section: \"trending_day\" } },\n    { id: \"trending_week\", label: \"الرائج هذا الأسبوع\", options: { section: \"trending_week\" } },\n    { id: \"trending_month\", label: \"الرائج هذا الشهر\", options: { section: \"trending_month\" } },\n    { id: \"genre_drama\", label: \"دراما\", options: { section: \"genre_drama\" } },\n    { id: \"genre_fantasy\", label: \"خيال\", options: { section: \"genre_fantasy\" } },\n    { id: \"genre_fantasia\", label: \"فانتازيا\", options: { section: \"genre_fantasia\" } },\n    { id: \"genre_adventure\", label: \"مغامرة\", options: { section: \"genre_adventure\" } },\n    { id: \"genre_shonen\", label: \"شونين\", options: { section: \"genre_shonen\" } },\n    { id: \"genre_mystery\", label: \"غموض\", options: { section: \"genre_mystery\" } },\n    { id: \"genre_magic\", label: \"سحر\", options: { section: \"genre_magic\" } },\n    { id: \"genre_superpower\", label: \"قوة خارقة\", options: { section: \"genre_superpower\" } },\n    { id: \"genre_monsters\", label: \"وحوش\", options: { section: \"genre_monsters\" } },\n    { id: \"genre_system\", label: \"نظام\", options: { section: \"genre_system\" } },\n    { id: \"genre_reincarnation\", label: \"تناسخ\", options: { section: \"genre_reincarnation\" } },\n    { id: \"genre_cultivation\", label: \"صقل\", options: { section: \"genre_cultivation\" } },\n    { id: \"genre_murim\", label: \"موريم\", options: { section: \"genre_murim\" } },\n    { id: \"genre_revenge\", label: \"ثأر\", options: { section: \"genre_revenge\" } },\n    { id: \"genre_harem\", label: \"حريم\", options: { section: \"genre_harem\" } },\n    { id: \"genre_angel\", label: \"ملائكة\", options: { section: \"genre_angel\" } }\n  ];\n  function getHomeSections() { return HOME_SECTIONS; }\n  function scrapeHome(options) {\n    options = options || {};\n    var section = options.section;\n    var page = parseInt(options.page, 10);\n    var url = BASE + \"/\";\n    var sort = { latest: \"latest\", popular: \"views\", trending_day: \"trending_day\", trending_week: \"trending_week\", trending_month: \"trending_month\" };\n    var genres = { genre_drama: \"دراما\", genre_fantasy: \"خيال\", genre_fantasia: \"فانتازيا\", genre_adventure: \"مغامرة\", genre_shonen: \"شونين\", genre_mystery: \"غموض\", genre_magic: \"سحر\", genre_superpower: \"قوة خارقة\", genre_monsters: \"وحوش\", genre_system: \"نظام\", genre_reincarnation: \"تناسخ\", genre_cultivation: \"صقل\", genre_murim: \"موريم\", genre_revenge: \"ثأر\", genre_harem: \"حريم\", genre_angel: \"ملائكة\" };\n    if (section && sort[section]) url = BASE + \"/manga-list?sort=\" + encodeURIComponent(sort[section]);\n    else if (section && genres[section]) url = BASE + \"/manga-list?genres=\" + encodeURIComponent(genres[section]);\n    else if (section === \"latest_chapters\") url = BASE + \"/latest\";\n    else if (section) return Promise.resolve(fail(\"القسم غير معروف\"));\n    if (Number.isFinite(page) && page > 1) url += (url.indexOf(\"?\") === -1 ? \"?\" : \"&\") + \"page=\" + page;\n    return get(url).then(function (doc) { return { success: true, data: { contentType: \"image\", items: cards(doc), section: section || \"home\", page: Number.isFinite(page) && page > 0 ? page : 1 } }; }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapeSearch(query) {\n    var q = String(query || \"\").trim().toLocaleLowerCase();\n    if (!q) return Promise.resolve(fail(\"أدخل عبارة بحث\"));\n    return get(BASE + \"/manga-list?sort=latest\").then(function (doc) {\n      var items = cards(doc).filter(function (x) { return x.title.toLocaleLowerCase().indexOf(q) !== -1; });\n      return { success: true, data: { contentType: \"image\", query: query, items: items, note: \"تصفية العناصر الموجودة في HTML للفهرس المعروض؛ لم يُتحقق من مسار بحث عام مخصص.\" } };\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapeDetails(url) {\n    return get(url).then(function (doc) {\n      var title = text(doc.querySelector(\"h1\"));\n      var description = text(doc.querySelector(\"main p\"));\n      var chapters = Array.prototype.map.call(doc.querySelectorAll(\"a[href^='/reader/']\"), function (a) {\n        return { title: text(a.querySelector(\"h3\")) || text(a), url: absolute(a.getAttribute(\"href\")) };\n      }).filter(function (x) { return x.title; });\n      var cover = doc.querySelector(\"main img[src*='/covers/']\");\n      var genres = Array.prototype.map.call(doc.querySelectorAll(\"a[href*='genres=']\"), text).filter(Boolean);\n      return { success: true, data: { contentType: \"image\", title: title, url: url, description: description, cover: cover ? cover.getAttribute(\"src\") : \"\", genres: genres, chapters: chapters } };\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapeChapters(url) {\n    return get(url).then(function (doc) {\n      var chapters = Array.prototype.map.call(doc.querySelectorAll(\"a[href^='/reader/']\"), function (a) {\n        return { title: text(a.querySelector(\"h3\")) || text(a), url: absolute(a.getAttribute(\"href\")) };\n      }).filter(function (x) { return x.title; });\n      return { success: true, data: { contentType: \"image\", chapters: chapters } };\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapePages(url) {\n    return get(url).then(function (doc) {\n      var island = doc.querySelector(\"astro-island[component-url*='ChapterImageViewer']\");\n      if (!island) return fail(\"لم تُعثر على مكوّن قارئ الفصل العام في الصفحة\");\n      var props = island.getAttribute(\"props\") || \"\";\n      var matches = props.match(/https:\\/\\/img\\.mangatek\\.com\\/[^\\\\\"<> ]+/g) || [];\n      var pages = matches.map(function (src) { return src.replace(/&amp;/g, \"&\"); });\n      if (!pages.length) return fail(\"لم تتضمن حالة القارئ العامة أي روابط صور متاحة\");\n      return { success: true, data: { contentType: \"image\", pages: pages } };\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  return { scrapeHome: scrapeHome, getHomeSections: getHomeSections, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "latest",
+      "label": "الأحدث",
+      "options": {
+        "section": "latest"
+      }
+    },
+    {
+      "id": "popular",
+      "label": "الأكثر شعبية",
+      "options": {
+        "section": "popular"
+      }
+    },
+    {
+      "id": "trending_day",
+      "label": "الرائج اليوم",
+      "options": {
+        "section": "trending_day"
+      }
+    },
+    {
+      "id": "trending_week",
+      "label": "الرائج هذا الأسبوع",
+      "options": {
+        "section": "trending_week"
+      }
+    },
+    {
+      "id": "trending_month",
+      "label": "الرائج هذا الشهر",
+      "options": {
+        "section": "trending_month"
+      }
+    },
+    {
+      "id": "genre_drama",
+      "label": "دراما",
+      "options": {
+        "section": "genre_drama"
+      }
+    },
+    {
+      "id": "genre_fantasy",
+      "label": "خيال",
+      "options": {
+        "section": "genre_fantasy"
+      }
+    },
+    {
+      "id": "genre_fantasia",
+      "label": "فانتازيا",
+      "options": {
+        "section": "genre_fantasia"
+      }
+    },
+    {
+      "id": "genre_adventure",
+      "label": "مغامرة",
+      "options": {
+        "section": "genre_adventure"
+      }
+    },
+    {
+      "id": "genre_shonen",
+      "label": "شونين",
+      "options": {
+        "section": "genre_shonen"
+      }
+    },
+    {
+      "id": "genre_mystery",
+      "label": "غموض",
+      "options": {
+        "section": "genre_mystery"
+      }
+    },
+    {
+      "id": "genre_magic",
+      "label": "سحر",
+      "options": {
+        "section": "genre_magic"
+      }
+    },
+    {
+      "id": "genre_superpower",
+      "label": "قوة خارقة",
+      "options": {
+        "section": "genre_superpower"
+      }
+    },
+    {
+      "id": "genre_monsters",
+      "label": "وحوش",
+      "options": {
+        "section": "genre_monsters"
+      }
+    },
+    {
+      "id": "genre_system",
+      "label": "نظام",
+      "options": {
+        "section": "genre_system"
+      }
+    },
+    {
+      "id": "genre_reincarnation",
+      "label": "تناسخ",
+      "options": {
+        "section": "genre_reincarnation"
+      }
+    },
+    {
+      "id": "genre_cultivation",
+      "label": "صقل",
+      "options": {
+        "section": "genre_cultivation"
+      }
+    },
+    {
+      "id": "genre_murim",
+      "label": "موريم",
+      "options": {
+        "section": "genre_murim"
+      }
+    },
+    {
+      "id": "genre_revenge",
+      "label": "ثأر",
+      "options": {
+        "section": "genre_revenge"
+      }
+    },
+    {
+      "id": "genre_harem",
+      "label": "حريم",
+      "options": {
+        "section": "genre_harem"
+      }
+    },
+    {
+      "id": "genre_angel",
+      "label": "ملائكة",
+      "options": {
+        "section": "genre_angel"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "الأحدث",
+      "query": "{\"section\":\"latest\"}"
+    },
+    {
+      "title": "الأكثر شعبية",
+      "query": "{\"section\":\"popular\"}"
+    },
+    {
+      "title": "الرائج اليوم",
+      "query": "{\"section\":\"trending_day\"}"
+    },
+    {
+      "title": "الرائج هذا الأسبوع",
+      "query": "{\"section\":\"trending_week\"}"
+    },
+    {
+      "title": "الرائج هذا الشهر",
+      "query": "{\"section\":\"trending_month\"}"
+    },
+    {
+      "title": "دراما",
+      "query": "{\"section\":\"genre_drama\"}"
+    },
+    {
+      "title": "خيال",
+      "query": "{\"section\":\"genre_fantasy\"}"
+    },
+    {
+      "title": "فانتازيا",
+      "query": "{\"section\":\"genre_fantasia\"}"
+    },
+    {
+      "title": "مغامرة",
+      "query": "{\"section\":\"genre_adventure\"}"
+    },
+    {
+      "title": "شونين",
+      "query": "{\"section\":\"genre_shonen\"}"
+    },
+    {
+      "title": "غموض",
+      "query": "{\"section\":\"genre_mystery\"}"
+    },
+    {
+      "title": "سحر",
+      "query": "{\"section\":\"genre_magic\"}"
+    },
+    {
+      "title": "قوة خارقة",
+      "query": "{\"section\":\"genre_superpower\"}"
+    },
+    {
+      "title": "وحوش",
+      "query": "{\"section\":\"genre_monsters\"}"
+    },
+    {
+      "title": "نظام",
+      "query": "{\"section\":\"genre_system\"}"
+    },
+    {
+      "title": "تناسخ",
+      "query": "{\"section\":\"genre_reincarnation\"}"
+    },
+    {
+      "title": "صقل",
+      "query": "{\"section\":\"genre_cultivation\"}"
+    },
+    {
+      "title": "موريم",
+      "query": "{\"section\":\"genre_murim\"}"
+    },
+    {
+      "title": "ثأر",
+      "query": "{\"section\":\"genre_revenge\"}"
+    },
+    {
+      "title": "حريم",
+      "query": "{\"section\":\"genre_harem\"}"
+    },
+    {
+      "title": "ملائكة",
+      "query": "{\"section\":\"genre_angel\"}"
+    }
+  ]
 }

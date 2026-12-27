@@ -6,5 +6,752 @@
     "baseUrl": "https://onma.me",
     "checkUrl": "https://onma.me/manga-list"
   },
-  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://onma.me\";\n  function ok(data){ return {success:true,data:data}; }\n  function fail(e){ return {success:false,error:String(e && e.message ? e.message : e)}; }\n  function get(url){\n    try {\n      var raw = window.HikariBridge.nativeHttpGet(url, \"{}\");\n      if (raw && typeof raw === \"object\") return raw;\n      return String(raw);\n    } catch(e) { throw e; }\n  }\n  function text(el){ return (el && el.textContent ? el.textContent : \"\").replace(/\\s+/g,\" \").trim(); }\n  function absolute(href){ try { return new URL(href, BASE).href; } catch(e) { return href; } }\n  function html(url){\n    var raw = get(url);\n    if (typeof raw !== \"string\") raw = JSON.stringify(raw);\n    return new DOMParser().parseFromString(raw,\"text/html\");\n  }\n  function mangaLinks(doc){\n    var out=[], seen={};\n    Array.prototype.forEach.call(doc.querySelectorAll('a[href*=\"/manga/\"]'),function(a){\n      var href=absolute(a.getAttribute(\"href\")), label=text(a);\n      if (!label || href.indexOf(BASE+\"/manga/\")!==0) return;\n      if (/^https:\\/\\/onma\\.me\\/manga\\/[^/]+\\/?$/.test(href) && !seen[href]) {\n        seen[href]=true; out.push({title:label,url:href,contentType:\"image\"});\n      }\n    });\n    return out;\n  }\n  function scrapeHome(){ try { var d=html(BASE+\"/\"); return ok({contentType:\"image\",items:mangaLinks(d)}); } catch(e){return fail(e);} }\n  function scrapeSearch(query){\n    try {\n      var q=encodeURIComponent(query||\"\");\n      var raw=get(BASE+\"/search?q=\"+q), data=typeof raw===\"string\"?JSON.parse(raw):raw;\n      var arr=data && data.suggestions ? data.suggestions : [];\n      return ok({contentType:\"image\",items:arr.map(function(x){return {title:x.value,url:BASE+\"/manga/\"+x.data};})});\n    } catch(e){return fail(e);}\n  }\n  function scrapeDetails(url){\n    try {\n      var d=html(url), title=(d.querySelector(\"h1\")&&text(d.querySelector(\"h1\")))||text(d.querySelector(\"title\"));\n      var chapters=[];\n      Array.prototype.forEach.call(d.querySelectorAll('a[href*=\"/manga/\"]'),function(a){var h=absolute(a.getAttribute(\"href\")); if (/\\/manga\\/[^/]+\\/[^/]+\\/?$/.test(h)) chapters.push({title:text(a),url:h});});\n      var desc=d.querySelector('meta[name=\"description\"]');\n      return ok({contentType:\"image\",title:title,url:url,description:desc?desc.getAttribute(\"content\"):\"\",chapters:chapters});\n    } catch(e){return fail(e);}\n  }\n  function scrapeChapters(url){\n    try {\n      var d=html(url), items=[];\n      Array.prototype.forEach.call(d.querySelectorAll('a[href*=\"/manga/\"]'),function(a){var h=absolute(a.getAttribute(\"href\")); if (/\\/manga\\/[^/]+\\/[^/]+\\/?$/.test(h)) items.push({title:text(a),url:h});});\n      return ok({contentType:\"image\",items:items});\n    } catch(e){return fail(e);}\n  }\n  function scrapePages(url){\n    try {\n      var d=html(url), items=[];\n      Array.prototype.forEach.call(d.querySelectorAll('img[data-src], img[src]'),function(img){\n        var src=img.getAttribute(\"data-src\")||img.getAttribute(\"src\")||\"\";\n        if (/\\/uploads\\/manga\\/.*\\/chapters\\//.test(src)) items.push({url:absolute(src.trim()),title:img.getAttribute(\"alt\")||\"\"});\n      });\n      return ok({contentType:\"image\",pages:items});\n    } catch(e){return fail(e);}\n  }\n  return {scrapeHome:scrapeHome,scrapeSearch:scrapeSearch,scrapeDetails:scrapeDetails,scrapeChapters:scrapeChapters,scrapePages:scrapePages};\n})();\n"
+  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://onma.me\";\n  function ok(data){ return {success:true,data:data}; }\n  function fail(e){ return {success:false,error:String(e && e.message ? e.message : e)}; }\n  function get(url){\n    try {\n      var raw = window.HikariBridge.nativeHttpGet(url, \"{}\");\n      if (raw && typeof raw === \"object\") return raw;\n      return String(raw);\n    } catch(e) { throw e; }\n  }\n  function text(el){ return (el && el.textContent ? el.textContent : \"\").replace(/\\s+/g,\" \").trim(); }\n  function absolute(href){ try { return new URL(href, BASE).href; } catch(e) { return href; } }\n  function html(url){\n    var raw = get(url);\n    if (typeof raw !== \"string\") raw = JSON.stringify(raw);\n    return new DOMParser().parseFromString(raw,\"text/html\");\n  }\n  function mangaLinks(doc){\n    var out=[], seen={};\n    Array.prototype.forEach.call(doc.querySelectorAll('a[href*=\"/manga/\"]'),function(a){\n      var href=absolute(a.getAttribute(\"href\")), label=text(a);\n      if (!label || href.indexOf(BASE+\"/manga/\")!==0) return;\n      if (/^https:\\/\\/onma\\.me\\/manga\\/[^/]+\\/?$/.test(href) && !seen[href]) {\n        seen[href]=true; out.push({title:label,url:href,contentType:\"image\"});\n      }\n    });\n    return out;\n  }\n  var HOME_SECTIONS = [\n    {id:\"all\",label:\"قائمة المانجا\",options:{section:\"all\"}},\n    {id:\"action\",label:\"أكشن\",options:{section:\"category\",cat:1}},\n    {id:\"adventure\",label:\"مغامرة\",options:{section:\"category\",cat:2}},\n    {id:\"comedy\",label:\"كوميدي\",options:{section:\"category\",cat:3}},\n    {id:\"demons\",label:\"شياطين\",options:{section:\"category\",cat:4}},\n    {id:\"drama\",label:\"دراما\",options:{section:\"category\",cat:5}},\n    {id:\"ecchi\",label:\"إيتشي\",options:{section:\"category\",cat:6}},\n    {id:\"fantasy\",label:\"خيال\",options:{section:\"category\",cat:7}},\n    {id:\"sexual-deviation\",label:\"انحراف جنسي\",options:{section:\"category\",cat:8}},\n    {id:\"harem\",label:\"حريم\",options:{section:\"category\",cat:9}},\n    {id:\"historical\",label:\"تاريخي\",options:{section:\"category\",cat:10}},\n    {id:\"horror\",label:\"رعب\",options:{section:\"category\",cat:11}},\n    {id:\"josei\",label:\"جوسي\",options:{section:\"category\",cat:12}},\n    {id:\"martial-arts\",label:\"فنون قتالية\",options:{section:\"category\",cat:13}},\n    {id:\"mature\",label:\"ناضج\",options:{section:\"category\",cat:14}},\n    {id:\"mecha\",label:\"ميكا\",options:{section:\"category\",cat:15}},\n    {id:\"mystery\",label:\"غموض\",options:{section:\"category\",cat:16}},\n    {id:\"one-shot\",label:\"وان شوت\",options:{section:\"category\",cat:17}},\n    {id:\"psychological\",label:\"نفسي\",options:{section:\"category\",cat:18}},\n    {id:\"romance\",label:\"رومنسي\",options:{section:\"category\",cat:19}},\n    {id:\"school-life\",label:\"حياة مدرسية\",options:{section:\"category\",cat:20}},\n    {id:\"sci-fi\",label:\"خيال علمي\",options:{section:\"category\",cat:21}},\n    {id:\"seinen\",label:\"سينين\",options:{section:\"category\",cat:22}},\n    {id:\"shoujo\",label:\"شوجو\",options:{section:\"category\",cat:23}},\n    {id:\"shoujo-ai\",label:\"شوجو أي\",options:{section:\"category\",cat:24}},\n    {id:\"shounen\",label:\"شونين\",options:{section:\"category\",cat:25}},\n    {id:\"shounen-ai\",label:\"شونين أي\",options:{section:\"category\",cat:26}},\n    {id:\"slice-of-life\",label:\"شريحة من الحياة\",options:{section:\"category\",cat:27}},\n    {id:\"sports\",label:\"رياضة\",options:{section:\"category\",cat:28}},\n    {id:\"supernatural\",label:\"خارق للطبيعة\",options:{section:\"category\",cat:29}},\n    {id:\"tragedy\",label:\"مأساة\",options:{section:\"category\",cat:30}},\n    {id:\"vampires\",label:\"مصاصي الدماء\",options:{section:\"category\",cat:31}},\n    {id:\"magic\",label:\"سحر\",options:{section:\"category\",cat:32}},\n    {id:\"webtoon\",label:\"ويب تون\",options:{section:\"category\",cat:35}},\n    {id:\"doujinshi\",label:\"دوجينشي\",options:{section:\"category\",cat:36}},\n    {id:\"alphabet-other\",label:\"#\",options:{section:\"alpha\",alpha:\"Other\"}},\n    {id:\"alphabet-a\",label:\"A\",options:{section:\"alpha\",alpha:\"A\"}},\n    {id:\"alphabet-b\",label:\"B\",options:{section:\"alpha\",alpha:\"B\"}},\n    {id:\"alphabet-c\",label:\"C\",options:{section:\"alpha\",alpha:\"C\"}},\n    {id:\"alphabet-d\",label:\"D\",options:{section:\"alpha\",alpha:\"D\"}},\n    {id:\"alphabet-e\",label:\"E\",options:{section:\"alpha\",alpha:\"E\"}},\n    {id:\"alphabet-f\",label:\"F\",options:{section:\"alpha\",alpha:\"F\"}},\n    {id:\"alphabet-g\",label:\"G\",options:{section:\"alpha\",alpha:\"G\"}},\n    {id:\"alphabet-h\",label:\"H\",options:{section:\"alpha\",alpha:\"H\"}},\n    {id:\"alphabet-i\",label:\"I\",options:{section:\"alpha\",alpha:\"I\"}},\n    {id:\"alphabet-j\",label:\"J\",options:{section:\"alpha\",alpha:\"J\"}},\n    {id:\"alphabet-k\",label:\"K\",options:{section:\"alpha\",alpha:\"K\"}},\n    {id:\"alphabet-l\",label:\"L\",options:{section:\"alpha\",alpha:\"L\"}},\n    {id:\"alphabet-m\",label:\"M\",options:{section:\"alpha\",alpha:\"M\"}},\n    {id:\"alphabet-n\",label:\"N\",options:{section:\"alpha\",alpha:\"N\"}},\n    {id:\"alphabet-o\",label:\"O\",options:{section:\"alpha\",alpha:\"O\"}},\n    {id:\"alphabet-p\",label:\"P\",options:{section:\"alpha\",alpha:\"P\"}},\n    {id:\"alphabet-q\",label:\"Q\",options:{section:\"alpha\",alpha:\"Q\"}},\n    {id:\"alphabet-r\",label:\"R\",options:{section:\"alpha\",alpha:\"R\"}},\n    {id:\"alphabet-s\",label:\"S\",options:{section:\"alpha\",alpha:\"S\"}},\n    {id:\"alphabet-t\",label:\"T\",options:{section:\"alpha\",alpha:\"T\"}},\n    {id:\"alphabet-u\",label:\"U\",options:{section:\"alpha\",alpha:\"U\"}},\n    {id:\"alphabet-v\",label:\"V\",options:{section:\"alpha\",alpha:\"V\"}},\n    {id:\"alphabet-w\",label:\"W\",options:{section:\"alpha\",alpha:\"W\"}},\n    {id:\"alphabet-x\",label:\"X\",options:{section:\"alpha\",alpha:\"X\"}},\n    {id:\"alphabet-y\",label:\"Y\",options:{section:\"alpha\",alpha:\"Y\"}},\n    {id:\"alphabet-z\",label:\"Z\",options:{section:\"alpha\",alpha:\"Z\"}},\n  ];\n  function getHomeSections(){ return HOME_SECTIONS.map(function(x){ return {id:x.id,label:x.label,options:Object.assign({},x.options)}; }); }\n  function scrapeHome(options){\n    try {\n      options=options||{};\n      var section=options.section||\"home\", url;\n      if (section===\"home\") url=BASE+\"/\";\n      else if (section===\"all\") url=BASE+\"/manga-list\";\n      else if (section===\"category\") {\n        var cat=Number(options.cat);\n        if (!cat || [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,35,36].indexOf(cat)<0) throw new Error(\"Unknown verified category\");\n        url=BASE+\"/manga-list?cat=\"+cat;\n      } else if (section===\"alpha\") {\n        var alpha=String(options.alpha||\"\");\n        if (alpha!==\"Other\" && !/^[A-Z]$/.test(alpha)) throw new Error(\"Unknown verified alphabet filter\");\n        url=BASE+\"/manga-list?alpha=\"+encodeURIComponent(alpha);\n      } else throw new Error(\"Unknown section\");\n      if (section!==\"home\" && options.page!==undefined) {\n        var page=Number(options.page);\n        if (!Number.isInteger(page)||page<1) throw new Error(\"Invalid page\");\n        url+=(url.indexOf(\"?\")>=0?\"&\":\"?\")+\"page=\"+page;\n      }\n      var d=html(url); return ok({contentType:\"image\",items:mangaLinks(d)});\n    } catch(e){return fail(e);}\n  }\n  function scrapeSearch(query){\n    try {\n      var q=encodeURIComponent(query||\"\");\n      var raw=get(BASE+\"/search?q=\"+q), data=typeof raw===\"string\"?JSON.parse(raw):raw;\n      var arr=data && data.suggestions ? data.suggestions : [];\n      return ok({contentType:\"image\",items:arr.map(function(x){return {title:x.value,url:BASE+\"/manga/\"+x.data};})});\n    } catch(e){return fail(e);}\n  }\n  function scrapeDetails(url){\n    try {\n      var d=html(url), title=(d.querySelector(\"h1\")&&text(d.querySelector(\"h1\")))||text(d.querySelector(\"title\"));\n      var chapters=[];\n      Array.prototype.forEach.call(d.querySelectorAll('a[href*=\"/manga/\"]'),function(a){var h=absolute(a.getAttribute(\"href\")); if (/\\/manga\\/[^/]+\\/[^/]+\\/?$/.test(h)) chapters.push({title:text(a),url:h});});\n      var desc=d.querySelector('meta[name=\"description\"]');\n      return ok({contentType:\"image\",title:title,url:url,description:desc?desc.getAttribute(\"content\"):\"\",chapters:chapters});\n    } catch(e){return fail(e);}\n  }\n  function scrapeChapters(url){\n    try {\n      var d=html(url), items=[];\n      Array.prototype.forEach.call(d.querySelectorAll('a[href*=\"/manga/\"]'),function(a){var h=absolute(a.getAttribute(\"href\")); if (/\\/manga\\/[^/]+\\/[^/]+\\/?$/.test(h)) items.push({title:text(a),url:h});});\n      return ok({contentType:\"image\",items:items});\n    } catch(e){return fail(e);}\n  }\n  function scrapePages(url){\n    try {\n      var d=html(url), items=[];\n      Array.prototype.forEach.call(d.querySelectorAll('img[data-src], img[src]'),function(img){\n        var src=img.getAttribute(\"data-src\")||img.getAttribute(\"src\")||\"\";\n        if (/\\/uploads\\/manga\\/.*\\/chapters\\//.test(src)) items.push({url:absolute(src.trim()),title:img.getAttribute(\"alt\")||\"\"});\n      });\n      return ok({contentType:\"image\",pages:items});\n    } catch(e){return fail(e);}\n  }\n  return {scrapeHome:scrapeHome,getHomeSections:getHomeSections,scrapeSearch:scrapeSearch,scrapeDetails:scrapeDetails,scrapeChapters:scrapeChapters,scrapePages:scrapePages};\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "all",
+      "label": "قائمة المانجا",
+      "options": {
+        "section": "all"
+      }
+    },
+    {
+      "id": "action",
+      "label": "أكشن",
+      "options": {
+        "section": "category",
+        "cat": 1
+      }
+    },
+    {
+      "id": "adventure",
+      "label": "مغامرة",
+      "options": {
+        "section": "category",
+        "cat": 2
+      }
+    },
+    {
+      "id": "comedy",
+      "label": "كوميدي",
+      "options": {
+        "section": "category",
+        "cat": 3
+      }
+    },
+    {
+      "id": "demons",
+      "label": "شياطين",
+      "options": {
+        "section": "category",
+        "cat": 4
+      }
+    },
+    {
+      "id": "drama",
+      "label": "دراما",
+      "options": {
+        "section": "category",
+        "cat": 5
+      }
+    },
+    {
+      "id": "ecchi",
+      "label": "إيتشي",
+      "options": {
+        "section": "category",
+        "cat": 6
+      }
+    },
+    {
+      "id": "fantasy",
+      "label": "خيال",
+      "options": {
+        "section": "category",
+        "cat": 7
+      }
+    },
+    {
+      "id": "sexual-deviation",
+      "label": "انحراف جنسي",
+      "options": {
+        "section": "category",
+        "cat": 8
+      }
+    },
+    {
+      "id": "harem",
+      "label": "حريم",
+      "options": {
+        "section": "category",
+        "cat": 9
+      }
+    },
+    {
+      "id": "historical",
+      "label": "تاريخي",
+      "options": {
+        "section": "category",
+        "cat": 10
+      }
+    },
+    {
+      "id": "horror",
+      "label": "رعب",
+      "options": {
+        "section": "category",
+        "cat": 11
+      }
+    },
+    {
+      "id": "josei",
+      "label": "جوسي",
+      "options": {
+        "section": "category",
+        "cat": 12
+      }
+    },
+    {
+      "id": "martial-arts",
+      "label": "فنون قتالية",
+      "options": {
+        "section": "category",
+        "cat": 13
+      }
+    },
+    {
+      "id": "mature",
+      "label": "ناضج",
+      "options": {
+        "section": "category",
+        "cat": 14
+      }
+    },
+    {
+      "id": "mecha",
+      "label": "ميكا",
+      "options": {
+        "section": "category",
+        "cat": 15
+      }
+    },
+    {
+      "id": "mystery",
+      "label": "غموض",
+      "options": {
+        "section": "category",
+        "cat": 16
+      }
+    },
+    {
+      "id": "one-shot",
+      "label": "وان شوت",
+      "options": {
+        "section": "category",
+        "cat": 17
+      }
+    },
+    {
+      "id": "psychological",
+      "label": "نفسي",
+      "options": {
+        "section": "category",
+        "cat": 18
+      }
+    },
+    {
+      "id": "romance",
+      "label": "رومنسي",
+      "options": {
+        "section": "category",
+        "cat": 19
+      }
+    },
+    {
+      "id": "school-life",
+      "label": "حياة مدرسية",
+      "options": {
+        "section": "category",
+        "cat": 20
+      }
+    },
+    {
+      "id": "sci-fi",
+      "label": "خيال علمي",
+      "options": {
+        "section": "category",
+        "cat": 21
+      }
+    },
+    {
+      "id": "seinen",
+      "label": "سينين",
+      "options": {
+        "section": "category",
+        "cat": 22
+      }
+    },
+    {
+      "id": "shoujo",
+      "label": "شوجو",
+      "options": {
+        "section": "category",
+        "cat": 23
+      }
+    },
+    {
+      "id": "shoujo-ai",
+      "label": "شوجو أي",
+      "options": {
+        "section": "category",
+        "cat": 24
+      }
+    },
+    {
+      "id": "shounen",
+      "label": "شونين",
+      "options": {
+        "section": "category",
+        "cat": 25
+      }
+    },
+    {
+      "id": "shounen-ai",
+      "label": "شونين أي",
+      "options": {
+        "section": "category",
+        "cat": 26
+      }
+    },
+    {
+      "id": "slice-of-life",
+      "label": "شريحة من الحياة",
+      "options": {
+        "section": "category",
+        "cat": 27
+      }
+    },
+    {
+      "id": "sports",
+      "label": "رياضة",
+      "options": {
+        "section": "category",
+        "cat": 28
+      }
+    },
+    {
+      "id": "supernatural",
+      "label": "خارق للطبيعة",
+      "options": {
+        "section": "category",
+        "cat": 29
+      }
+    },
+    {
+      "id": "tragedy",
+      "label": "مأساة",
+      "options": {
+        "section": "category",
+        "cat": 30
+      }
+    },
+    {
+      "id": "vampires",
+      "label": "مصاصي الدماء",
+      "options": {
+        "section": "category",
+        "cat": 31
+      }
+    },
+    {
+      "id": "magic",
+      "label": "سحر",
+      "options": {
+        "section": "category",
+        "cat": 32
+      }
+    },
+    {
+      "id": "webtoon",
+      "label": "ويب تون",
+      "options": {
+        "section": "category",
+        "cat": 35
+      }
+    },
+    {
+      "id": "doujinshi",
+      "label": "دوجينشي",
+      "options": {
+        "section": "category",
+        "cat": 36
+      }
+    },
+    {
+      "id": "alphabet-other",
+      "label": "#",
+      "options": {
+        "section": "alpha",
+        "alpha": "Other"
+      }
+    },
+    {
+      "id": "alphabet-a",
+      "label": "A",
+      "options": {
+        "section": "alpha",
+        "alpha": "A"
+      }
+    },
+    {
+      "id": "alphabet-b",
+      "label": "B",
+      "options": {
+        "section": "alpha",
+        "alpha": "B"
+      }
+    },
+    {
+      "id": "alphabet-c",
+      "label": "C",
+      "options": {
+        "section": "alpha",
+        "alpha": "C"
+      }
+    },
+    {
+      "id": "alphabet-d",
+      "label": "D",
+      "options": {
+        "section": "alpha",
+        "alpha": "D"
+      }
+    },
+    {
+      "id": "alphabet-e",
+      "label": "E",
+      "options": {
+        "section": "alpha",
+        "alpha": "E"
+      }
+    },
+    {
+      "id": "alphabet-f",
+      "label": "F",
+      "options": {
+        "section": "alpha",
+        "alpha": "F"
+      }
+    },
+    {
+      "id": "alphabet-g",
+      "label": "G",
+      "options": {
+        "section": "alpha",
+        "alpha": "G"
+      }
+    },
+    {
+      "id": "alphabet-h",
+      "label": "H",
+      "options": {
+        "section": "alpha",
+        "alpha": "H"
+      }
+    },
+    {
+      "id": "alphabet-i",
+      "label": "I",
+      "options": {
+        "section": "alpha",
+        "alpha": "I"
+      }
+    },
+    {
+      "id": "alphabet-j",
+      "label": "J",
+      "options": {
+        "section": "alpha",
+        "alpha": "J"
+      }
+    },
+    {
+      "id": "alphabet-k",
+      "label": "K",
+      "options": {
+        "section": "alpha",
+        "alpha": "K"
+      }
+    },
+    {
+      "id": "alphabet-l",
+      "label": "L",
+      "options": {
+        "section": "alpha",
+        "alpha": "L"
+      }
+    },
+    {
+      "id": "alphabet-m",
+      "label": "M",
+      "options": {
+        "section": "alpha",
+        "alpha": "M"
+      }
+    },
+    {
+      "id": "alphabet-n",
+      "label": "N",
+      "options": {
+        "section": "alpha",
+        "alpha": "N"
+      }
+    },
+    {
+      "id": "alphabet-o",
+      "label": "O",
+      "options": {
+        "section": "alpha",
+        "alpha": "O"
+      }
+    },
+    {
+      "id": "alphabet-p",
+      "label": "P",
+      "options": {
+        "section": "alpha",
+        "alpha": "P"
+      }
+    },
+    {
+      "id": "alphabet-q",
+      "label": "Q",
+      "options": {
+        "section": "alpha",
+        "alpha": "Q"
+      }
+    },
+    {
+      "id": "alphabet-r",
+      "label": "R",
+      "options": {
+        "section": "alpha",
+        "alpha": "R"
+      }
+    },
+    {
+      "id": "alphabet-s",
+      "label": "S",
+      "options": {
+        "section": "alpha",
+        "alpha": "S"
+      }
+    },
+    {
+      "id": "alphabet-t",
+      "label": "T",
+      "options": {
+        "section": "alpha",
+        "alpha": "T"
+      }
+    },
+    {
+      "id": "alphabet-u",
+      "label": "U",
+      "options": {
+        "section": "alpha",
+        "alpha": "U"
+      }
+    },
+    {
+      "id": "alphabet-v",
+      "label": "V",
+      "options": {
+        "section": "alpha",
+        "alpha": "V"
+      }
+    },
+    {
+      "id": "alphabet-w",
+      "label": "W",
+      "options": {
+        "section": "alpha",
+        "alpha": "W"
+      }
+    },
+    {
+      "id": "alphabet-x",
+      "label": "X",
+      "options": {
+        "section": "alpha",
+        "alpha": "X"
+      }
+    },
+    {
+      "id": "alphabet-y",
+      "label": "Y",
+      "options": {
+        "section": "alpha",
+        "alpha": "Y"
+      }
+    },
+    {
+      "id": "alphabet-z",
+      "label": "Z",
+      "options": {
+        "section": "alpha",
+        "alpha": "Z"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "قائمة المانجا",
+      "query": "{\"section\":\"all\"}"
+    },
+    {
+      "title": "أكشن",
+      "query": "{\"section\":\"category\",\"cat\":1}"
+    },
+    {
+      "title": "مغامرة",
+      "query": "{\"section\":\"category\",\"cat\":2}"
+    },
+    {
+      "title": "كوميدي",
+      "query": "{\"section\":\"category\",\"cat\":3}"
+    },
+    {
+      "title": "شياطين",
+      "query": "{\"section\":\"category\",\"cat\":4}"
+    },
+    {
+      "title": "دراما",
+      "query": "{\"section\":\"category\",\"cat\":5}"
+    },
+    {
+      "title": "إيتشي",
+      "query": "{\"section\":\"category\",\"cat\":6}"
+    },
+    {
+      "title": "خيال",
+      "query": "{\"section\":\"category\",\"cat\":7}"
+    },
+    {
+      "title": "انحراف جنسي",
+      "query": "{\"section\":\"category\",\"cat\":8}"
+    },
+    {
+      "title": "حريم",
+      "query": "{\"section\":\"category\",\"cat\":9}"
+    },
+    {
+      "title": "تاريخي",
+      "query": "{\"section\":\"category\",\"cat\":10}"
+    },
+    {
+      "title": "رعب",
+      "query": "{\"section\":\"category\",\"cat\":11}"
+    },
+    {
+      "title": "جوسي",
+      "query": "{\"section\":\"category\",\"cat\":12}"
+    },
+    {
+      "title": "فنون قتالية",
+      "query": "{\"section\":\"category\",\"cat\":13}"
+    },
+    {
+      "title": "ناضج",
+      "query": "{\"section\":\"category\",\"cat\":14}"
+    },
+    {
+      "title": "ميكا",
+      "query": "{\"section\":\"category\",\"cat\":15}"
+    },
+    {
+      "title": "غموض",
+      "query": "{\"section\":\"category\",\"cat\":16}"
+    },
+    {
+      "title": "وان شوت",
+      "query": "{\"section\":\"category\",\"cat\":17}"
+    },
+    {
+      "title": "نفسي",
+      "query": "{\"section\":\"category\",\"cat\":18}"
+    },
+    {
+      "title": "رومنسي",
+      "query": "{\"section\":\"category\",\"cat\":19}"
+    },
+    {
+      "title": "حياة مدرسية",
+      "query": "{\"section\":\"category\",\"cat\":20}"
+    },
+    {
+      "title": "خيال علمي",
+      "query": "{\"section\":\"category\",\"cat\":21}"
+    },
+    {
+      "title": "سينين",
+      "query": "{\"section\":\"category\",\"cat\":22}"
+    },
+    {
+      "title": "شوجو",
+      "query": "{\"section\":\"category\",\"cat\":23}"
+    },
+    {
+      "title": "شوجو أي",
+      "query": "{\"section\":\"category\",\"cat\":24}"
+    },
+    {
+      "title": "شونين",
+      "query": "{\"section\":\"category\",\"cat\":25}"
+    },
+    {
+      "title": "شونين أي",
+      "query": "{\"section\":\"category\",\"cat\":26}"
+    },
+    {
+      "title": "شريحة من الحياة",
+      "query": "{\"section\":\"category\",\"cat\":27}"
+    },
+    {
+      "title": "رياضة",
+      "query": "{\"section\":\"category\",\"cat\":28}"
+    },
+    {
+      "title": "خارق للطبيعة",
+      "query": "{\"section\":\"category\",\"cat\":29}"
+    },
+    {
+      "title": "مأساة",
+      "query": "{\"section\":\"category\",\"cat\":30}"
+    },
+    {
+      "title": "مصاصي الدماء",
+      "query": "{\"section\":\"category\",\"cat\":31}"
+    },
+    {
+      "title": "سحر",
+      "query": "{\"section\":\"category\",\"cat\":32}"
+    },
+    {
+      "title": "ويب تون",
+      "query": "{\"section\":\"category\",\"cat\":35}"
+    },
+    {
+      "title": "دوجينشي",
+      "query": "{\"section\":\"category\",\"cat\":36}"
+    },
+    {
+      "title": "#",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"Other\"}"
+    },
+    {
+      "title": "A",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"A\"}"
+    },
+    {
+      "title": "B",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"B\"}"
+    },
+    {
+      "title": "C",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"C\"}"
+    },
+    {
+      "title": "D",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"D\"}"
+    },
+    {
+      "title": "E",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"E\"}"
+    },
+    {
+      "title": "F",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"F\"}"
+    },
+    {
+      "title": "G",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"G\"}"
+    },
+    {
+      "title": "H",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"H\"}"
+    },
+    {
+      "title": "I",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"I\"}"
+    },
+    {
+      "title": "J",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"J\"}"
+    },
+    {
+      "title": "K",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"K\"}"
+    },
+    {
+      "title": "L",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"L\"}"
+    },
+    {
+      "title": "M",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"M\"}"
+    },
+    {
+      "title": "N",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"N\"}"
+    },
+    {
+      "title": "O",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"O\"}"
+    },
+    {
+      "title": "P",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"P\"}"
+    },
+    {
+      "title": "Q",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"Q\"}"
+    },
+    {
+      "title": "R",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"R\"}"
+    },
+    {
+      "title": "S",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"S\"}"
+    },
+    {
+      "title": "T",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"T\"}"
+    },
+    {
+      "title": "U",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"U\"}"
+    },
+    {
+      "title": "V",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"V\"}"
+    },
+    {
+      "title": "W",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"W\"}"
+    },
+    {
+      "title": "X",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"X\"}"
+    },
+    {
+      "title": "Y",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"Y\"}"
+    },
+    {
+      "title": "Z",
+      "query": "{\"section\":\"alpha\",\"alpha\":\"Z\"}"
+    }
+  ]
 }

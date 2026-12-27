@@ -6,5 +6,181 @@
     "baseUrl": "https://manganow.to",
     "checkUrl": "https://manganow.to"
   },
-  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://manganow.to\";\n  function ok(data){ return {success:true,data:data}; }\n  function fail(error){ return {success:false,error:String(error)}; }\n  function val(o, keys, fallback){\n    for (var i=0;i<keys.length;i++) if (o && o[keys[i]] != null) return o[keys[i]];\n    return fallback;\n  }\n  function abs(url, base){\n    if (!url) return \"\";\n    try { return new URL(url, base || BASE).href; } catch(e){ return url; }\n  }\n  function get(url){\n    return window.HikariBridge.nativeHttpGet(abs(url), JSON.stringify({\"User-Agent\":\"Mozilla/5.0\"}));\n  }\n  function html(response){\n    if (typeof response === \"string\") return response;\n    if (response && typeof response.body === \"string\") return response.body;\n    if (response && typeof response.data === \"string\") return response.data;\n    if (response && typeof response.response === \"string\") return response.response;\n    throw new Error(\"لم تُرجع nativeHttpGet نص HTML\");\n  }\n  function doc(url){ return new DOMParser().parseFromString(html(get(url)), \"text/html\"); }\n  function text(el){ return el ? (el.textContent || \"\").replace(/\\\\s+/g,\" \").trim() : \"\"; }\n  function image(el){ return el ? (el.getAttribute(\"src\") || el.getAttribute(\"data-src\") || el.getAttribute(\"data-original\") || \"\") : \"\"; }\n  function itemFromCard(card){\n    var a=card.matches(\"a[href]\") ? card : card.querySelector(\"a[href*='/manga/']\");\n    if (!a) return null;\n    var img=card.querySelector(\"img\");\n    var title=(img && img.getAttribute(\"alt\")) || text(a) || a.getAttribute(\"title\") || \"\";\n    var latest=card.querySelector(\"a[href*='/chapter-']\");\n    return {title:title,url:abs(a.getAttribute(\"href\")),cover:abs(image(img)),latestChapter:latest?text(latest):\"\",latestChapterUrl:latest?abs(latest.getAttribute(\"href\")):\"\",contentType:\"manga\"};\n  }\n  function collectCards(d){\n    var out=[], seen={};\n    Array.prototype.forEach.call(d.querySelectorAll(\"a.manga-poster[href], .manga-poster a[href*='/manga/']\"),function(el){\n      var card=el.matches(\"a\")?el:el.closest(\".manga-poster\");\n      var it=itemFromCard(card || el); if(it && it.url && !seen[it.url]){seen[it.url]=1;out.push(it);}\n    });\n    return out;\n  }\n  function scrapeHome(input){\n    try { var d=doc(val(input,[\"url\",\"pageUrl\"],BASE)); var data=collectCards(d); return ok({items:data,contentType:\"manga\",url:val(input,[\"url\",\"pageUrl\"],BASE)}); }\n    catch(e){ return fail(e.message); }\n  }\n  function scrapeSearch(input){\n    try {\n      var q=val(input,[\"query\",\"keyword\",\"search\"],\"\");\n      var url=val(input,[\"url\",\"pageUrl\"],BASE+\"/search?keyword=\"+encodeURIComponent(q));\n      var d=doc(url); return ok({items:collectCards(d),contentType:\"manga\",query:q,url:url});\n    } catch(e){ return fail(e.message); }\n  }\n  function scrapeDetails(input){\n    try {\n      var url=val(input,[\"url\",\"mangaUrl\",\"seriesUrl\"],\"\"); if(!url) throw new Error(\"مطلوب رابط العمل\");\n      var d=doc(url), poster=d.querySelector(\".anisc-poster .manga-poster-img\"), title=text(d.querySelector(\".manga-name-or\")) || text(d.querySelector(\"h1\"));\n      var info=[]; Array.prototype.forEach.call(d.querySelectorAll(\".anisc-info .item\"),function(x){if(text(x))info.push(text(x));});\n      var description=text(d.querySelector(\".description\"));\n      var start=d.querySelector(\".manga-buttons a[href*='/chapter-']\");\n      var chapters=[]; Array.prototype.forEach.call(d.querySelectorAll(\".chapters-list-ul a.item-link[href*='/chapter-']\"),function(a){chapters.push({title:text(a),url:abs(a.getAttribute(\"href\"))});});\n      return ok({title:title,url:abs(url),cover:abs(image(poster)),description:description,info:info,firstChapterUrl:start?abs(start.getAttribute(\"href\")):\"\",chapters:chapters,contentType:\"manga\"});\n    } catch(e){ return fail(e.message); }\n  }\n  function scrapeChapters(input){\n    try {\n      var url=val(input,[\"url\",\"mangaUrl\",\"seriesUrl\"],\"\"); if(!url) throw new Error(\"مطلوب رابط صفحة العمل\");\n      var d=doc(url), out=[];\n      Array.prototype.forEach.call(d.querySelectorAll(\".chapters-list-ul a.item-link[href*='/chapter-']\"),function(a){out.push({title:text(a),url:abs(a.getAttribute(\"href\"))});});\n      return ok({chapters:out,contentType:\"manga\",seriesUrl:abs(url)});\n    } catch(e){ return fail(e.message); }\n  }\n  function scrapePages(input){\n    try {\n      var url=val(input,[\"url\",\"chapterUrl\",\"pageUrl\"],\"\"); if(!url) throw new Error(\"مطلوب رابط الفصل\");\n      var d=doc(url), root=d.querySelector(\"#images-content\"), imgs=root?root.querySelectorAll(\"img\"):[];\n      var pages=[]; Array.prototype.forEach.call(imgs,function(img){var src=image(img); if(src)pages.push({url:abs(src),contentType:\"image\"});});\n      if(!pages.length) throw new Error(\"لم توجد صور صفحات في HTML العام؛ يبدو أن قارئ الفصل يُحمّل محتواه ديناميكيًا\");\n      return ok({pages:pages,contentType:\"manga\",chapterUrl:abs(url)});\n    } catch(e){ return fail(e.message); }\n  }\n  return {scrapeHome:scrapeHome,scrapeSearch:scrapeSearch,scrapeDetails:scrapeDetails,scrapeChapters:scrapeChapters,scrapePages:scrapePages};\n})();\n"
+  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://manganow.to\";\n  var HOME_SECTIONS = [\n    {id:\"trending\",label:\"Trending\",options:{section:\"trending\"}},\n    {id:\"recommended\",label:\"Recommended\",options:{section:\"recommended\"}},\n    {id:\"latest_updates_home\",label:\"Latest Updates\",options:{section:\"latest_updates_home\"}},\n    {id:\"most_viewed_home\",label:\"Most Viewed\",options:{section:\"most_viewed_home\"}},\n    {id:\"completed_home\",label:\"Completed\",options:{section:\"completed_home\"}},\n    {id:\"latest_updated\",label:\"Latest Updated\",options:{section:\"latest_updated\",page:1}},\n    {id:\"new_release\",label:\"New Release\",options:{section:\"new_release\",page:1}},\n    {id:\"most_viewed\",label:\"Most Viewed list\",options:{section:\"most_viewed\"}},\n    {id:\"completed\",label:\"Completed list\",options:{section:\"completed\"}},\n    {id:\"type_manga\",label:\"Manga\",options:{section:\"type_manga\"}},\n    {id:\"type_manhua\",label:\"Manhua\",options:{section:\"type_manhua\"}},\n    {id:\"type_manhwa\",label:\"Manhwa\",options:{section:\"type_manhwa\"}},\n    {id:\"type_oel\",label:\"Oel\",options:{section:\"type_oel\"}},\n    {id:\"type_web_comic\",label:\"Web-comic\",options:{section:\"type_web_comic\"}},\n    {id:\"type_webtoon\",label:\"Webtoon\",options:{section:\"type_webtoon\"}}\n  ];\n  var SECTION_URLS = {\n    latest_updated:\"/latest-updated\", new_release:\"/new-release\", most_viewed:\"/most-viewed\", completed:\"/status/completed\",\n    type_manga:\"/type/manga\", type_manhua:\"/type/manhua\", type_manhwa:\"/type/manhwa\", type_oel:\"/type/oel\", type_web_comic:\"/type/web-comic\", type_webtoon:\"/type/webtoon\"\n  };\n  var HOME_LABELS = {\n    trending:\"Trending\", recommended:\"Recommended\", latest_updates_home:\"Latest Updates\", most_viewed_home:\"Most Viewed\", completed_home:\"Completed\"\n  };\n  var PAGINATED_SECTIONS = {latest_updated:1,new_release:1,most_viewed:1,completed:1,type_manga:1,type_manhua:1,type_manhwa:1};\n  function ok(data){ return {success:true,data:data}; }\n  function fail(error){ return {success:false,error:String(error)}; }\n  function val(o, keys, fallback){\n    for (var i=0;i<keys.length;i++) if (o && o[keys[i]] != null) return o[keys[i]];\n    return fallback;\n  }\n  function abs(url, base){\n    if (!url) return \"\";\n    try { return new URL(url, base || BASE).href; } catch(e){ return url; }\n  }\n  function get(url){\n    return window.HikariBridge.nativeHttpGet(abs(url), JSON.stringify({\"User-Agent\":\"Mozilla/5.0\"}));\n  }\n  function html(response){\n    if (typeof response === \"string\") return response;\n    if (response && typeof response.body === \"string\") return response.body;\n    if (response && typeof response.data === \"string\") return response.data;\n    if (response && typeof response.response === \"string\") return response.response;\n    throw new Error(\"لم تُرجع nativeHttpGet نص HTML\");\n  }\n  function doc(url){ return new DOMParser().parseFromString(html(get(url)), \"text/html\"); }\n  function text(el){ return el ? (el.textContent || \"\").replace(/\\\\s+/g,\" \").trim() : \"\"; }\n  function image(el){ return el ? (el.getAttribute(\"src\") || el.getAttribute(\"data-src\") || el.getAttribute(\"data-original\") || \"\") : \"\"; }\n  function itemFromCard(card){\n    var a=card.matches(\"a[href]\") ? card : card.querySelector(\"a[href*='/manga/']\");\n    if (!a) return null;\n    var img=card.querySelector(\"img\");\n    var title=(img && img.getAttribute(\"alt\")) || text(a) || a.getAttribute(\"title\") || \"\";\n    var latest=card.querySelector(\"a[href*='/chapter-']\");\n    return {title:title,url:abs(a.getAttribute(\"href\")),cover:abs(image(img)),latestChapter:latest?text(latest):\"\",latestChapterUrl:latest?abs(latest.getAttribute(\"href\")):\"\",contentType:\"manga\"};\n  }\n  function collectCards(d, root){\n    var out=[], seen={}; root=root || d;\n    Array.prototype.forEach.call(root.querySelectorAll(\"a.manga-poster[href], .manga-poster a[href*='/manga/']\"),function(el){\n      var card=el.matches(\"a\")?el:el.closest(\".manga-poster\");\n      var it=itemFromCard(card || el); if(it && it.url && !seen[it.url]){seen[it.url]=1;out.push(it);}\n    });\n    return out;\n  }\n  function sectionRoot(d, label){\n    var headings=d.querySelectorAll(\"h2.cat-heading\"), found=null;\n    Array.prototype.some.call(headings,function(h){if(text(h).toLowerCase()===label.toLowerCase()){found=h;return true;}return false;});\n    if(!found) throw new Error(\"لم يُعثر على قسم الصفحة الرئيسية: \"+label);\n    var node=found;\n    while(node && String(node.tagName).toLowerCase()!==\"section\") node=node.parentElement;\n    if(!node) throw new Error(\"تعذّر تحديد حاوية القسم: \"+label);\n    return node;\n  }\n  function homeUrlForSection(section, page){\n    if(HOME_LABELS[section]) return BASE+\"/home\";\n    var path=SECTION_URLS[section]; if(!path) throw new Error(\"قسم غير معروف\");\n    var url=BASE+path;\n    if(page!=null && PAGINATED_SECTIONS[section]){\n      var n=parseInt(page,10); if(!isFinite(n) || n<1) throw new Error(\"رقم الصفحة يجب أن يكون عددًا موجبًا\");\n      if(n>1) url += \"?page=\"+n;\n    } else if(page!=null && parseInt(page,10)!==1) {\n      throw new Error(\"ترقيم الصفحات لم يُتحقق لهذا القسم\");\n    }\n    return url;\n  }\n  function scrapeHome(input){\n    try {\n      var section=val(input,[\"section\"],\"\");\n      var url=val(input,[\"url\",\"pageUrl\"],section?homeUrlForSection(section,val(input,[\"page\"],null)):BASE);\n      var d=doc(url), root=null;\n      if(HOME_LABELS[section]) root=sectionRoot(d,HOME_LABELS[section]);\n      var data=collectCards(d,root);\n      return ok({items:data,contentType:\"manga\",url:url,section:section||\"home\",page:val(input,[\"page\"],1)});\n    } catch(e){ return fail(e.message); }\n  }\n  function getHomeSections(){\n    return HOME_SECTIONS.map(function(s){return {id:s.id,label:s.label,options:{section:s.options.section,page:s.options.page}};});\n  }\n  function scrapeSearch(input){\n    try {\n      var q=val(input,[\"query\",\"keyword\",\"search\"],\"\");\n      var url=val(input,[\"url\",\"pageUrl\"],BASE+\"/search?keyword=\"+encodeURIComponent(q));\n      var d=doc(url); return ok({items:collectCards(d),contentType:\"manga\",query:q,url:url});\n    } catch(e){ return fail(e.message); }\n  }\n  function scrapeDetails(input){\n    try {\n      var url=val(input,[\"url\",\"mangaUrl\",\"seriesUrl\"],\"\"); if(!url) throw new Error(\"مطلوب رابط العمل\");\n      var d=doc(url), poster=d.querySelector(\".anisc-poster .manga-poster-img\"), title=text(d.querySelector(\".manga-name-or\")) || text(d.querySelector(\"h1\"));\n      var info=[]; Array.prototype.forEach.call(d.querySelectorAll(\".anisc-info .item\"),function(x){if(text(x))info.push(text(x));});\n      var description=text(d.querySelector(\".description\"));\n      var start=d.querySelector(\".manga-buttons a[href*='/chapter-']\");\n      var chapters=[]; Array.prototype.forEach.call(d.querySelectorAll(\".chapters-list-ul a.item-link[href*='/chapter-']\"),function(a){chapters.push({title:text(a),url:abs(a.getAttribute(\"href\"))});});\n      return ok({title:title,url:abs(url),cover:abs(image(poster)),description:description,info:info,firstChapterUrl:start?abs(start.getAttribute(\"href\")):\"\",chapters:chapters,contentType:\"manga\"});\n    } catch(e){ return fail(e.message); }\n  }\n  function scrapeChapters(input){\n    try {\n      var url=val(input,[\"url\",\"mangaUrl\",\"seriesUrl\"],\"\"); if(!url) throw new Error(\"مطلوب رابط صفحة العمل\");\n      var d=doc(url), out=[];\n      Array.prototype.forEach.call(d.querySelectorAll(\".chapters-list-ul a.item-link[href*='/chapter-']\"),function(a){out.push({title:text(a),url:abs(a.getAttribute(\"href\"))});});\n      return ok({chapters:out,contentType:\"manga\",seriesUrl:abs(url)});\n    } catch(e){ return fail(e.message); }\n  }\n  function scrapePages(input){\n    try {\n      var url=val(input,[\"url\",\"chapterUrl\",\"pageUrl\"],\"\"); if(!url) throw new Error(\"مطلوب رابط الفصل\");\n      var d=doc(url), root=d.querySelector(\"#images-content\"), imgs=root?root.querySelectorAll(\"img\"):[];\n      var pages=[]; Array.prototype.forEach.call(imgs,function(img){var src=image(img); if(src)pages.push({url:abs(src),contentType:\"image\"});});\n      if(!pages.length) throw new Error(\"لم توجد صور صفحات في HTML العام؛ يبدو أن قارئ الفصل يُحمّل محتواه ديناميكيًا\");\n      return ok({pages:pages,contentType:\"manga\",chapterUrl:abs(url)});\n    } catch(e){ return fail(e.message); }\n  }\n  return {scrapeHome:scrapeHome,getHomeSections:getHomeSections,scrapeSearch:scrapeSearch,scrapeDetails:scrapeDetails,scrapeChapters:scrapeChapters,scrapePages:scrapePages};\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "trending",
+      "label": "Trending",
+      "options": {
+        "section": "trending"
+      }
+    },
+    {
+      "id": "recommended",
+      "label": "Recommended",
+      "options": {
+        "section": "recommended"
+      }
+    },
+    {
+      "id": "latest_updates_home",
+      "label": "Latest Updates",
+      "options": {
+        "section": "latest_updates_home"
+      }
+    },
+    {
+      "id": "most_viewed_home",
+      "label": "Most Viewed",
+      "options": {
+        "section": "most_viewed_home"
+      }
+    },
+    {
+      "id": "completed_home",
+      "label": "Completed",
+      "options": {
+        "section": "completed_home"
+      }
+    },
+    {
+      "id": "latest_updated",
+      "label": "Latest Updated",
+      "options": {
+        "section": "latest_updated",
+        "page": 1
+      }
+    },
+    {
+      "id": "new_release",
+      "label": "New Release",
+      "options": {
+        "section": "new_release",
+        "page": 1
+      }
+    },
+    {
+      "id": "most_viewed",
+      "label": "Most Viewed list",
+      "options": {
+        "section": "most_viewed",
+        "page": 1
+      }
+    },
+    {
+      "id": "completed",
+      "label": "Completed list",
+      "options": {
+        "section": "completed",
+        "page": 1
+      }
+    },
+    {
+      "id": "type_manga",
+      "label": "Manga",
+      "options": {
+        "section": "type_manga",
+        "page": 1
+      }
+    },
+    {
+      "id": "type_manhua",
+      "label": "Manhua",
+      "options": {
+        "section": "type_manhua",
+        "page": 1
+      }
+    },
+    {
+      "id": "type_manhwa",
+      "label": "Manhwa",
+      "options": {
+        "section": "type_manhwa",
+        "page": 1
+      }
+    },
+    {
+      "id": "type_oel",
+      "label": "Oel",
+      "options": {
+        "section": "type_oel"
+      }
+    },
+    {
+      "id": "type_web_comic",
+      "label": "Web-comic",
+      "options": {
+        "section": "type_web_comic"
+      }
+    },
+    {
+      "id": "type_webtoon",
+      "label": "Webtoon",
+      "options": {
+        "section": "type_webtoon"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "Trending",
+      "query": "{\"section\":\"trending\"}"
+    },
+    {
+      "title": "Recommended",
+      "query": "{\"section\":\"recommended\"}"
+    },
+    {
+      "title": "Latest Updates",
+      "query": "{\"section\":\"latest_updates_home\"}"
+    },
+    {
+      "title": "Most Viewed",
+      "query": "{\"section\":\"most_viewed_home\"}"
+    },
+    {
+      "title": "Completed",
+      "query": "{\"section\":\"completed_home\"}"
+    },
+    {
+      "title": "Latest Updated",
+      "query": "{\"section\":\"latest_updated\",\"page\":1}"
+    },
+    {
+      "title": "New Release",
+      "query": "{\"section\":\"new_release\",\"page\":1}"
+    },
+    {
+      "title": "Most Viewed list",
+      "query": "{\"section\":\"most_viewed\",\"page\":1}"
+    },
+    {
+      "title": "Completed list",
+      "query": "{\"section\":\"completed\",\"page\":1}"
+    },
+    {
+      "title": "Manga",
+      "query": "{\"section\":\"type_manga\",\"page\":1}"
+    },
+    {
+      "title": "Manhua",
+      "query": "{\"section\":\"type_manhua\",\"page\":1}"
+    },
+    {
+      "title": "Manhwa",
+      "query": "{\"section\":\"type_manhwa\",\"page\":1}"
+    },
+    {
+      "title": "Oel",
+      "query": "{\"section\":\"type_oel\"}"
+    },
+    {
+      "title": "Web-comic",
+      "query": "{\"section\":\"type_web_comic\"}"
+    },
+    {
+      "title": "Webtoon",
+      "query": "{\"section\":\"type_webtoon\"}"
+    }
+  ]
 }

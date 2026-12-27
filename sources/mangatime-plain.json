@@ -6,5 +6,75 @@
     "baseUrl": "https://mangatime.org",
     "checkUrl": "https://mangatime.org/api/trpc/search.searchSeries?input=%7B%22json%22%3A%7B%22query%22%3A%22%22%2C%22sortBy%22%3A%22popularity%22%2C%22limit%22%3A1%7D%7D"
   },
-  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://mangatime.org\";\n  var SEARCH = BASE + \"/api/trpc/search.searchSeries\";\n  function ok(data) { return { success: true, data: data }; }\n  function fail(error) { return { success: false, error: String(error || \"Unknown error\") }; }\n  function get(url) {\n    return window.HikariBridge.nativeHttpGet(url, JSON.stringify({ \"Accept\": \"application/json, text/html\" }));\n  }\n  function bodyOf(response) {\n    if (typeof response === \"string\") return response;\n    if (response && typeof response.body === \"string\") return response.body;\n    if (response && typeof response.data === \"string\") return response.data;\n    throw new Error(\"Unexpected nativeHttpGet response\");\n  }\n  function apiSearch(query, limit) {\n    var input = encodeURIComponent(JSON.stringify({ json: { query: query || \"\", sortBy: \"popularity\", limit: limit || 30 } }));\n    var raw = bodyOf(get(SEARCH + \"?input=\" + input));\n    var parsed = JSON.parse(raw);\n    var results = parsed && parsed.result && parsed.result.data && parsed.result.data.json && parsed.result.data.json.results;\n    if (!Array.isArray(results)) throw new Error(\"Search API returned an unrecognized response\");\n    return results.map(function (item) {\n      return { id: item.id, title: item.title, nameAr: item.nameAr, nameEn: item.nameEn, slug: item.slug,\n        url: BASE + \"/\" + (item.type === \"novel\" ? \"novel\" : (item.type === \"manhwa\" ? \"manhwa\" : \"manga\")) + \"/\" + item.slug,\n        cover: item.coverUrl ? (item.coverUrl.indexOf(\"http\") === 0 ? item.coverUrl : BASE + item.coverUrl) : \"\",\n        contentType: item.type === \"novel\" ? \"novel\" : \"image\", status: item.status, rating: item.rating,\n        chapterCount: item.chapterCount, description: item.description, genres: item.genres };\n    });\n  }\n  function parsePage(url) {\n    var html = bodyOf(get(url));\n    var doc = new DOMParser().parseFromString(html, \"text/html\");\n    return { html: html, doc: doc };\n  }\n  function absolute(url, base) {\n    if (!url) return \"\";\n    try { return new URL(url, base || BASE).href; } catch (e) { return url; }\n  }\n  function scrapeHome() {\n    try { return ok({ contentType: \"mixed\", items: apiSearch(\"\", 30) }); }\n    catch (e) { return fail(e.message); }\n  }\n  function scrapeSearch(query) {\n    try { return ok({ contentType: \"mixed\", items: apiSearch(query, 30) }); }\n    catch (e) { return fail(e.message); }\n  }\n  function scrapeDetails(url) {\n    try {\n      var page = parsePage(url), d = page.doc, title = d.querySelector(\"h1\"), meta = d.querySelector('meta[property=\"og:image\"]');\n      var chapters = [], anchors = d.querySelectorAll(\"a[href]\");\n      for (var i = 0; i < anchors.length; i++) {\n        var href = anchors[i].getAttribute(\"href\") || \"\";\n        if (/\\/chapter(?:\\/|-)/.test(href)) chapters.push({ title: (anchors[i].textContent || \"\").trim(), url: absolute(href, url) });\n      }\n      var path = new URL(url).pathname;\n      var novel = path.indexOf(\"/novel/\") === 0;\n      return ok({ contentType: novel ? \"novel\" : \"image\", url: url, title: title ? title.textContent.trim() : d.title,\n        cover: meta ? absolute(meta.getAttribute(\"content\")) : \"\", description: (d.querySelector('meta[name=\"description\"]') || {}).content || \"\",\n        chapters: chapters, htmlTitle: d.title });\n    } catch (e) { return fail(e.message); }\n  }\n  function scrapeChapters(url) {\n    var result = scrapeDetails(url);\n    if (!result.success) return result;\n    return ok({ contentType: result.data.contentType, chapters: result.data.chapters });\n  }\n  function scrapePages(url) {\n    try {\n      var page = parsePage(url), d = page.doc, novel = new URL(url).pathname.indexOf(\"/novel/\") === 0;\n      if (novel) {\n        var container = d.querySelector(\"article\") || d.querySelector(\"main\") || d.body;\n        return ok({ contentType: \"novel\", text: (container.textContent || \"\").trim(), url: url });\n      }\n      var images = [], nodes = d.querySelectorAll(\"img[src], img[data-src]\");\n      for (var i = 0; i < nodes.length; i++) {\n        var src = nodes[i].getAttribute(\"src\") || nodes[i].getAttribute(\"data-src\");\n        if (src) images.push(absolute(src, url));\n      }\n      if (!images.length) return fail(\"No chapter image URLs found in public HTML\");\n      return ok({ contentType: \"image\", pages: images, url: url });\n    } catch (e) { return fail(e.message); }\n  }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://mangatime.org\";\n  var SEARCH = BASE + \"/api/trpc/search.searchSeries\";\n  function ok(data) { return { success: true, data: data }; }\n  function fail(error) { return { success: false, error: String(error || \"Unknown error\") }; }\n  function get(url) {\n    return window.HikariBridge.nativeHttpGet(url, JSON.stringify({ \"Accept\": \"application/json, text/html\" }));\n  }\n  function bodyOf(response) {\n    if (typeof response === \"string\") return response;\n    if (response && typeof response.body === \"string\") return response.body;\n    if (response && typeof response.data === \"string\") return response.data;\n    throw new Error(\"Unexpected nativeHttpGet response\");\n  }\n  function apiSearch(query, limit) {\n    var input = encodeURIComponent(JSON.stringify({ json: { query: query || \"\", sortBy: \"popularity\", limit: limit || 30 } }));\n    var raw = bodyOf(get(SEARCH + \"?input=\" + input));\n    var parsed = JSON.parse(raw);\n    var results = parsed && parsed.result && parsed.result.data && parsed.result.data.json && parsed.result.data.json.results;\n    if (!Array.isArray(results)) throw new Error(\"Search API returned an unrecognized response\");\n    return results.map(function (item) {\n      return { id: item.id, title: item.title, nameAr: item.nameAr, nameEn: item.nameEn, slug: item.slug,\n        url: BASE + \"/\" + (item.type === \"novel\" ? \"novel\" : (item.type === \"manhwa\" ? \"manhwa\" : \"manga\")) + \"/\" + item.slug,\n        cover: item.coverUrl ? (item.coverUrl.indexOf(\"http\") === 0 ? item.coverUrl : BASE + item.coverUrl) : \"\",\n        contentType: item.type === \"novel\" ? \"novel\" : \"image\", status: item.status, rating: item.rating,\n        chapterCount: item.chapterCount, description: item.description, genres: item.genres };\n    });\n  }\n  function parsePage(url) {\n    var html = bodyOf(get(url));\n    var doc = new DOMParser().parseFromString(html, \"text/html\");\n    return { html: html, doc: doc };\n  }\n  function absolute(url, base) {\n    if (!url) return \"\";\n    try { return new URL(url, base || BASE).href; } catch (e) { return url; }\n  }\n  var HOME_SECTIONS = [\n    { id: \"manga\", label: \"مانجا\", options: { section: \"manga\" } },\n    { id: \"manhwa\", label: \"مانهوا\", options: { section: \"manhwa\" } },\n    { id: \"manhua\", label: \"مانها\", options: { section: \"manhua\" } },\n    { id: \"webtoon\", label: \"ويب تون\", options: { section: \"webtoon\" } },\n    { id: \"comic\", label: \"كوميكس\", options: { section: \"comic\" } },\n    { id: \"novels\", label: \"روايات\", options: { section: \"novels\" } }\n  ];\n  function getHomeSections() { return HOME_SECTIONS; }\n  function scrapeCatalog(section, page) {\n    if (page !== undefined && page !== null && Number(page) !== 1) return fail(\"Only catalog page 1 has a verified public URL; pagination URL parameters are unverified\");\n    var config = null;\n    for (var i = 0; i < HOME_SECTIONS.length; i++) if (HOME_SECTIONS[i].id === section) config = HOME_SECTIONS[i];\n    if (!config) return fail(\"Unknown home section\");\n    var path = config.id === \"novels\" ? \"/novels\" : \"/\" + config.id;\n    var pageData = parsePage(BASE + path), d = pageData.doc, items = [], anchors = d.querySelectorAll(\"a[href]\");\n    for (var j = 0; j < anchors.length; j++) {\n      var a = anchors[j], href = a.getAttribute(\"href\") || \"\", parsed;\n      try { parsed = new URL(href, BASE); } catch (e) { continue; }\n      var prefix = config.id === \"novels\" ? \"/novel/\" : \"/\" + config.id + \"/\";\n      if (parsed.origin !== BASE || parsed.pathname.indexOf(prefix) !== 0 || parsed.pathname.slice(prefix.length).indexOf(\"/\") !== -1) continue;\n      var title = (a.textContent || \"\").trim();\n      var img = a.querySelector(\"img\") || (a.parentElement && a.parentElement.querySelector(\"img\"));\n      if (!title && img) title = img.getAttribute(\"alt\") || \"\";\n      if (!title) continue;\n      items.push({ title: title, url: parsed.href, cover: img ? absolute(img.getAttribute(\"src\") || img.getAttribute(\"data-src\"), BASE) : \"\", contentType: config.id === \"novels\" ? \"novel\" : \"image\" });\n    }\n    return ok({ contentType: config.id === \"novels\" ? \"novel\" : \"image\", items: items });\n  }\n  function scrapeHome(options) {\n    try {\n      if (options && options.section) return scrapeCatalog(options.section, options.page);\n      return ok({ contentType: \"mixed\", items: apiSearch(\"\", 30) });\n    } catch (e) { return fail(e.message); }\n  }\n  function scrapeSearch(query) {\n    try { return ok({ contentType: \"mixed\", items: apiSearch(query, 30) }); }\n    catch (e) { return fail(e.message); }\n  }\n  function scrapeDetails(url) {\n    try {\n      var page = parsePage(url), d = page.doc, title = d.querySelector(\"h1\"), meta = d.querySelector('meta[property=\"og:image\"]');\n      var chapters = [], anchors = d.querySelectorAll(\"a[href]\");\n      for (var i = 0; i < anchors.length; i++) {\n        var href = anchors[i].getAttribute(\"href\") || \"\";\n        if (/\\/chapter(?:\\/|-)/.test(href)) chapters.push({ title: (anchors[i].textContent || \"\").trim(), url: absolute(href, url) });\n      }\n      var path = new URL(url).pathname;\n      var novel = path.indexOf(\"/novel/\") === 0;\n      return ok({ contentType: novel ? \"novel\" : \"image\", url: url, title: title ? title.textContent.trim() : d.title,\n        cover: meta ? absolute(meta.getAttribute(\"content\")) : \"\", description: (d.querySelector('meta[name=\"description\"]') || {}).content || \"\",\n        chapters: chapters, htmlTitle: d.title });\n    } catch (e) { return fail(e.message); }\n  }\n  function scrapeChapters(url) {\n    var result = scrapeDetails(url);\n    if (!result.success) return result;\n    return ok({ contentType: result.data.contentType, chapters: result.data.chapters });\n  }\n  function scrapePages(url) {\n    try {\n      var page = parsePage(url), d = page.doc, novel = new URL(url).pathname.indexOf(\"/novel/\") === 0;\n      if (novel) {\n        var container = d.querySelector(\"article\") || d.querySelector(\"main\") || d.body;\n        return ok({ contentType: \"novel\", text: (container.textContent || \"\").trim(), url: url });\n      }\n      var images = [], nodes = d.querySelectorAll(\"img[src], img[data-src]\");\n      for (var i = 0; i < nodes.length; i++) {\n        var src = nodes[i].getAttribute(\"src\") || nodes[i].getAttribute(\"data-src\");\n        if (src) images.push(absolute(src, url));\n      }\n      if (!images.length) return fail(\"No chapter image URLs found in public HTML\");\n      return ok({ contentType: \"image\", pages: images, url: url });\n    } catch (e) { return fail(e.message); }\n  }\n  return { getHomeSections: getHomeSections, scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "manga",
+      "label": "مانجا",
+      "options": {
+        "section": "manga"
+      }
+    },
+    {
+      "id": "manhwa",
+      "label": "مانهوا",
+      "options": {
+        "section": "manhwa"
+      }
+    },
+    {
+      "id": "manhua",
+      "label": "مانها",
+      "options": {
+        "section": "manhua"
+      }
+    },
+    {
+      "id": "webtoon",
+      "label": "ويب تون",
+      "options": {
+        "section": "webtoon"
+      }
+    },
+    {
+      "id": "comic",
+      "label": "كوميكس",
+      "options": {
+        "section": "comic"
+      }
+    },
+    {
+      "id": "novels",
+      "label": "روايات",
+      "options": {
+        "section": "novels"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "مانجا",
+      "query": "{\"section\":\"manga\"}"
+    },
+    {
+      "title": "مانهوا",
+      "query": "{\"section\":\"manhwa\"}"
+    },
+    {
+      "title": "مانها",
+      "query": "{\"section\":\"manhua\"}"
+    },
+    {
+      "title": "ويب تون",
+      "query": "{\"section\":\"webtoon\"}"
+    },
+    {
+      "title": "كوميكس",
+      "query": "{\"section\":\"comic\"}"
+    },
+    {
+      "title": "روايات",
+      "query": "{\"section\":\"novels\"}"
+    }
+  ]
 }

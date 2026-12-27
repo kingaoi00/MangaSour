@@ -6,5 +6,174 @@
     "baseUrl": "https://kingofshojo.com",
     "checkUrl": "https://kingofshojo.com/manga"
   },
-  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://kingofshojo.com\";\n  function fail(e){ return {success:false,error:String(e && e.message ? e.message : e)}; }\n  function get(url){\n    var raw = window.HikariBridge.nativeHttpGet(url, \"{}\");\n    if (raw && typeof raw.then === \"function\") return raw.then(readResponse);\n    return readResponse(raw);\n  }\n  function readResponse(raw){\n    if (raw && typeof raw === \"object\") {\n      if (raw.status && raw.status >= 400) throw new Error(\"HTTP \" + raw.status);\n      raw = raw.body !== undefined ? raw.body : (raw.data !== undefined ? raw.data : raw.text);\n    }\n    if (typeof raw !== \"string\") throw new Error(\"Unexpected HTTP response\");\n    return raw;\n  }\n  function parse(html){ return new DOMParser().parseFromString(html, \"text/html\"); }\n  function text(el){ return el ? (el.textContent || \"\").replace(/\\\\s+/g,\" \").trim() : \"\"; }\n  function abs(href, base){ try { return new URL(href, base || BASE).href; } catch(e) { return href || \"\"; } }\n  function cards(doc){\n    return Array.prototype.map.call(doc.querySelectorAll(\".bsx > a\"), function(a){\n      var box=a.closest(\".bsx\"), img=a.querySelector(\"img\"), title=text(box && box.querySelector(\".tt\")) || (a.getAttribute(\"title\")||\"\");\n      return {title:title,url:abs(a.getAttribute(\"href\")),cover:img ? abs(img.getAttribute(\"src\")) : \"\",latestChapter:text(box && box.querySelector(\".epxs\")),rating:text(box && box.querySelector(\".numscore\"))};\n    }).filter(function(x){return x.url && x.title;});\n  }\n  function scrapeHome(page){\n    try { var u=BASE+\"/manga\"+(page && Number(page)>1?\"/page/\"+encodeURIComponent(page)+\"/\":\"\"); return mapGet(u,function(h){var d=parse(h),n=d.querySelector(\"a.next.page-numbers\")||d.querySelector(\"a.next\"); return {contentType:\"manga\",items:cards(d),nextPage:n?n.getAttribute(\"href\"):\"\"};}); } catch(e){return fail(e);}\n  }\n  function mapGet(url,fn){ var r=get(url); return r && typeof r.then===\"function\" ? r.then(function(h){try{return {success:true,data:fn(h)};}catch(e){return fail(e);}}) : {success:true,data:fn(r)}; }\n  function scrapeSearch(query,page){\n    try { var u=BASE+\"/?s=\"+encodeURIComponent(query||\"\")+\"&post_type=manga\"+(page && Number(page)>1?\"&paged=\"+encodeURIComponent(page):\"\"); return mapGet(u,function(h){var d=parse(h);return {contentType:\"manga\",items:cards(d),query:query||\"\",nextPage:(d.querySelector(\"a.next.page-numbers\")||{}).href||\"\"};}); } catch(e){return fail(e);}\n  }\n  function scrapeDetails(url){\n    try { return mapGet(abs(url),function(h){var d=parse(h), title=text(d.querySelector(\"h1.entry-title\")),desc=text(d.querySelector(\".entry-content\")), chapters=Array.prototype.map.call(d.querySelectorAll(\"#chapterlist li\"),function(li){var a=li.querySelector(\".eph-num a\");return a?{title:text(a.querySelector(\".chapternum\"))||text(a),url:abs(a.href),date:text(a.querySelector(\".chapterdate\"))}:null;}).filter(Boolean), cover=d.querySelector(\".seriestu img, .seriesthumb img, .thumb img\"); return {contentType:\"manga\",title:title,url:abs(url),description:desc,cover:cover?abs(cover.getAttribute(\"src\")):\"\",chapters:chapters};}); } catch(e){return fail(e);}\n  }\n  function scrapeChapters(url){\n    try { return mapGet(abs(url),function(h){var d=parse(h);return {contentType:\"manga\",chapters:Array.prototype.map.call(d.querySelectorAll(\"#chapterlist li\"),function(li){var a=li.querySelector(\".eph-num a\");return a?{title:text(a.querySelector(\".chapternum\"))||text(a),url:abs(a.href),date:text(a.querySelector(\".chapterdate\"))}:null;}).filter(Boolean)};}); } catch(e){return fail(e);}\n  }\n  function scrapePages(url){\n    try { return mapGet(abs(url),function(h){var d=parse(h), imgs=Array.prototype.map.call(d.querySelectorAll(\"img[src*='king-bucket/']\"),function(im){return abs(im.getAttribute(\"src\"));}).filter(Boolean); return {contentType:\"manga\",pages:imgs,chapterTitle:text(d.querySelector(\"h1.entry-title\"))};}); } catch(e){return fail(e);}\n  }\n  return {scrapeHome:scrapeHome,scrapeSearch:scrapeSearch,scrapeDetails:scrapeDetails,scrapeChapters:scrapeChapters,scrapePages:scrapePages};\n})();\n"
+  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://kingofshojo.com\";\n  function fail(e){ return {success:false,error:String(e && e.message ? e.message : e)}; }\n  function get(url){\n    var raw = window.HikariBridge.nativeHttpGet(url, \"{}\");\n    if (raw && typeof raw.then === \"function\") return raw.then(readResponse);\n    return readResponse(raw);\n  }\n  function readResponse(raw){\n    if (raw && typeof raw === \"object\") {\n      if (raw.status && raw.status >= 400) throw new Error(\"HTTP \" + raw.status);\n      raw = raw.body !== undefined ? raw.body : (raw.data !== undefined ? raw.data : raw.text);\n    }\n    if (typeof raw !== \"string\") throw new Error(\"Unexpected HTTP response\");\n    return raw;\n  }\n  function parse(html){ return new DOMParser().parseFromString(html, \"text/html\"); }\n  function text(el){ return el ? (el.textContent || \"\").replace(/\\\\s+/g,\" \").trim() : \"\"; }\n  function abs(href, base){ try { return new URL(href, base || BASE).href; } catch(e) { return href || \"\"; } }\n  function cards(doc){\n    return Array.prototype.map.call(doc.querySelectorAll(\".bsx > a\"), function(a){\n      var box=a.closest(\".bsx\"), img=a.querySelector(\"img\"), title=text(box && box.querySelector(\".tt\")) || (a.getAttribute(\"title\")||\"\");\n      return {title:title,url:abs(a.getAttribute(\"href\")),cover:img ? abs(img.getAttribute(\"src\")) : \"\",latestChapter:text(box && box.querySelector(\".epxs\")),rating:text(box && box.querySelector(\".numscore\"))};\n    }).filter(function(x){return x.url && x.title;});\n  }\n  var HOME_SECTIONS = [\n    {id:\"all\",label:\"All manga (default)\",options:{section:\"all\"}},\n    {id:\"status-ongoing\",label:\"Ongoing\",options:{section:\"status-ongoing\"}},\n    {id:\"status-completed\",label:\"Completed\",options:{section:\"status-completed\"}},\n    {id:\"status-hiatus\",label:\"Hiatus\",options:{section:\"status-hiatus\"}},\n    {id:\"type-manga\",label:\"Manga\",options:{section:\"type-manga\"}},\n    {id:\"type-manhwa\",label:\"Manhwa\",options:{section:\"type-manhwa\"}},\n    {id:\"type-manhua\",label:\"Manhua\",options:{section:\"type-manhua\"}},\n    {id:\"type-comic\",label:\"Comic\",options:{section:\"type-comic\"}},\n    {id:\"type-novel\",label:\"Novel\",options:{section:\"type-novel\"}},\n    {id:\"order-title\",label:\"A–Z\",options:{section:\"order-title\"}},\n    {id:\"order-titlereverse\",label:\"Z–A\",options:{section:\"order-titlereverse\"}},\n    {id:\"order-update\",label:\"Recently updated\",options:{section:\"order-update\"}},\n    {id:\"order-latest\",label:\"Recently added\",options:{section:\"order-latest\"}},\n    {id:\"order-popular\",label:\"Popular\",options:{section:\"order-popular\"}},\n    {id:\"genre-manga\",label:\"Genre: Manga\",options:{section:\"genre-manga\"}}\n  ];\n  function getHomeSections(){ return HOME_SECTIONS; }\n  function scrapeHome(options){\n    try {\n      if (typeof options === \"number\" || typeof options === \"string\") options={page:options};\n      options=options||{};\n      var section=options.section||\"all\", page=Number(options.page)||1, params=[];\n      if(section.indexOf(\"status-\")===0) params.push(\"status=\"+encodeURIComponent(section.slice(7)));\n      else if(section.indexOf(\"type-\")===0) params.push(\"type=\"+encodeURIComponent(section.slice(5)));\n      else if(section.indexOf(\"order-\")===0) params.push(\"order=\"+encodeURIComponent(section.slice(6)));\n      else if(section===\"genre-manga\") return mapGet(BASE+\"/genres/manga/\"+(page>1?\"page/\"+encodeURIComponent(page)+\"/\":\"\"),function(h){var d=parse(h),n=d.querySelector(\"a.next.page-numbers\")||d.querySelector(\"a.next\");return {contentType:\"manga\",items:cards(d),nextPage:n?n.getAttribute(\"href\"):\"\"};});\n      else if(section!==\"all\") return fail(new Error(\"Unknown home section: \"+section));\n      var u=BASE+\"/manga/\"+(page>1?\"page/\"+encodeURIComponent(page)+\"/\":\"\")+(params.length?\"?\"+params.join(\"&\"):\"\");\n      return mapGet(u,function(h){var d=parse(h),n=d.querySelector(\"a.next.page-numbers\")||d.querySelector(\"a.next\");return {contentType:\"manga\",items:cards(d),nextPage:n?n.getAttribute(\"href\"):\"\"};});\n    } catch(e){return fail(e);}\n  }\n  function mapGet(url,fn){ var r=get(url); return r && typeof r.then===\"function\" ? r.then(function(h){try{return {success:true,data:fn(h)};}catch(e){return fail(e);}}) : {success:true,data:fn(r)}; }\n  function scrapeSearch(query,page){\n    try { var u=BASE+\"/?s=\"+encodeURIComponent(query||\"\")+\"&post_type=manga\"+(page && Number(page)>1?\"&paged=\"+encodeURIComponent(page):\"\"); return mapGet(u,function(h){var d=parse(h);return {contentType:\"manga\",items:cards(d),query:query||\"\",nextPage:(d.querySelector(\"a.next.page-numbers\")||{}).href||\"\"};}); } catch(e){return fail(e);}\n  }\n  function scrapeDetails(url){\n    try { return mapGet(abs(url),function(h){var d=parse(h), title=text(d.querySelector(\"h1.entry-title\")),desc=text(d.querySelector(\".entry-content\")), chapters=Array.prototype.map.call(d.querySelectorAll(\"#chapterlist li\"),function(li){var a=li.querySelector(\".eph-num a\");return a?{title:text(a.querySelector(\".chapternum\"))||text(a),url:abs(a.href),date:text(a.querySelector(\".chapterdate\"))}:null;}).filter(Boolean), cover=d.querySelector(\".seriestu img, .seriesthumb img, .thumb img\"); return {contentType:\"manga\",title:title,url:abs(url),description:desc,cover:cover?abs(cover.getAttribute(\"src\")):\"\",chapters:chapters};}); } catch(e){return fail(e);}\n  }\n  function scrapeChapters(url){\n    try { return mapGet(abs(url),function(h){var d=parse(h);return {contentType:\"manga\",chapters:Array.prototype.map.call(d.querySelectorAll(\"#chapterlist li\"),function(li){var a=li.querySelector(\".eph-num a\");return a?{title:text(a.querySelector(\".chapternum\"))||text(a),url:abs(a.href),date:text(a.querySelector(\".chapterdate\"))}:null;}).filter(Boolean)};}); } catch(e){return fail(e);}\n  }\n  function scrapePages(url){\n    try { return mapGet(abs(url),function(h){var d=parse(h), imgs=Array.prototype.map.call(d.querySelectorAll(\"img[src*='king-bucket/']\"),function(im){return abs(im.getAttribute(\"src\"));}).filter(Boolean); return {contentType:\"manga\",pages:imgs,chapterTitle:text(d.querySelector(\"h1.entry-title\"))};}); } catch(e){return fail(e);}\n  }\n  return {scrapeHome:scrapeHome,getHomeSections:getHomeSections,scrapeSearch:scrapeSearch,scrapeDetails:scrapeDetails,scrapeChapters:scrapeChapters,scrapePages:scrapePages};\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "all",
+      "label": "All manga (default)",
+      "options": {
+        "section": "all"
+      }
+    },
+    {
+      "id": "status-ongoing",
+      "label": "Ongoing",
+      "options": {
+        "section": "status-ongoing"
+      }
+    },
+    {
+      "id": "status-completed",
+      "label": "Completed",
+      "options": {
+        "section": "status-completed"
+      }
+    },
+    {
+      "id": "status-hiatus",
+      "label": "Hiatus",
+      "options": {
+        "section": "status-hiatus"
+      }
+    },
+    {
+      "id": "type-manga",
+      "label": "Manga",
+      "options": {
+        "section": "type-manga"
+      }
+    },
+    {
+      "id": "type-manhwa",
+      "label": "Manhwa",
+      "options": {
+        "section": "type-manhwa"
+      }
+    },
+    {
+      "id": "type-manhua",
+      "label": "Manhua",
+      "options": {
+        "section": "type-manhua"
+      }
+    },
+    {
+      "id": "type-comic",
+      "label": "Comic",
+      "options": {
+        "section": "type-comic"
+      }
+    },
+    {
+      "id": "type-novel",
+      "label": "Novel",
+      "options": {
+        "section": "type-novel"
+      }
+    },
+    {
+      "id": "order-title",
+      "label": "A–Z",
+      "options": {
+        "section": "order-title"
+      }
+    },
+    {
+      "id": "order-titlereverse",
+      "label": "Z–A",
+      "options": {
+        "section": "order-titlereverse"
+      }
+    },
+    {
+      "id": "order-update",
+      "label": "Recently updated",
+      "options": {
+        "section": "order-update"
+      }
+    },
+    {
+      "id": "order-latest",
+      "label": "Recently added",
+      "options": {
+        "section": "order-latest"
+      }
+    },
+    {
+      "id": "order-popular",
+      "label": "Popular",
+      "options": {
+        "section": "order-popular"
+      }
+    },
+    {
+      "id": "genre-manga",
+      "label": "Genre: Manga",
+      "options": {
+        "section": "genre-manga"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "All manga (default)",
+      "query": "{\"section\":\"all\"}"
+    },
+    {
+      "title": "Ongoing",
+      "query": "{\"section\":\"status-ongoing\"}"
+    },
+    {
+      "title": "Completed",
+      "query": "{\"section\":\"status-completed\"}"
+    },
+    {
+      "title": "Hiatus",
+      "query": "{\"section\":\"status-hiatus\"}"
+    },
+    {
+      "title": "Manga",
+      "query": "{\"section\":\"type-manga\"}"
+    },
+    {
+      "title": "Manhwa",
+      "query": "{\"section\":\"type-manhwa\"}"
+    },
+    {
+      "title": "Manhua",
+      "query": "{\"section\":\"type-manhua\"}"
+    },
+    {
+      "title": "Comic",
+      "query": "{\"section\":\"type-comic\"}"
+    },
+    {
+      "title": "Novel",
+      "query": "{\"section\":\"type-novel\"}"
+    },
+    {
+      "title": "A–Z",
+      "query": "{\"section\":\"order-title\"}"
+    },
+    {
+      "title": "Z–A",
+      "query": "{\"section\":\"order-titlereverse\"}"
+    },
+    {
+      "title": "Recently updated",
+      "query": "{\"section\":\"order-update\"}"
+    },
+    {
+      "title": "Recently added",
+      "query": "{\"section\":\"order-latest\"}"
+    },
+    {
+      "title": "Popular",
+      "query": "{\"section\":\"order-popular\"}"
+    },
+    {
+      "title": "Genre: Manga",
+      "query": "{\"section\":\"genre-manga\"}"
+    }
+  ]
 }

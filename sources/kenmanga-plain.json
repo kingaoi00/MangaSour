@@ -6,5 +6,32 @@
     "baseUrl": "https://ar.kenmanga.com",
     "checkUrl": "https://ar.kenmanga.com/browse/"
   },
-  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://ar.kenmanga.com\";\n  var HEADERS = JSON.stringify({\"User-Agent\":\"Mozilla/5.0\"});\n  function fail(message){ return {success:false,error:message}; }\n  function get(url){ return window.HikariBridge.nativeHttpGet(url, HEADERS); }\n  function htmlOf(response){\n    if (typeof response === \"string\") return response;\n    if (response && typeof response.body === \"string\") return response.body;\n    if (response && typeof response.data === \"string\") return response.data;\n    if (response && typeof response.text === \"string\") return response.text;\n    throw new Error(\"استجابة HTTP ليست نص HTML قابلاً للتحليل\");\n  }\n  function parseListing(url){\n    try {\n      var doc = new DOMParser().parseFromString(htmlOf(get(url)), \"text/html\");\n      var seen = {};\n      var items = [];\n      Array.prototype.forEach.call(doc.querySelectorAll(\"a[href]\"), function(a){\n        var href = a.href || \"\";\n        if (href.indexOf(BASE + \"/manga/\") !== 0 || seen[href]) return;\n        var title = (a.textContent || \"\").replace(/\\\\s+/g, \" \").trim();\n        if (!title) return;\n        seen[href] = true;\n        items.push({title:title,url:href,contentType:\"comic\"});\n      });\n      return {success:true,data:{contentType:\"comic\",items:items}};\n    } catch (e) { return fail(String(e && e.message || e)); }\n  }\n  function unsupported(name){ return fail(name + \" غير منفذة: لم تتوفر استجابة عامة قابلة للتحقق لبنية هذه الصفحة، ولا يُفترض شكل DOM غير مشاهد.\"); }\n  return {\n    scrapeHome:function(){ return parseListing(BASE + \"/\"); },\n    scrapeSearch:function(query){\n      if (!query) return fail(\"يلزم نص بحث\");\n      return fail(\"البحث غير منفذ: واجهة البحث وسلوكها لم يمكن التحقق منهما من الموقع العام.\");\n    },\n    scrapeDetails:function(url){ return unsupported(\"التفاصيل\"); },\n    scrapeChapters:function(url){ return unsupported(\"الفصول\"); },\n    scrapePages:function(url){ return unsupported(\"صفحات الفصل\"); }\n  };\n})();\n"
+  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://ar.kenmanga.com\";\n  var HEADERS = JSON.stringify({\"User-Agent\":\"Mozilla/5.0\"});\n  var HOME_SECTIONS = [\n    {id:\"latest\",label:\"آخر الإصدارات\",options:{section:\"latest\"}},\n    {id:\"browse\",label:\"تصفح المانجا\",options:{section:\"browse\",page:1}}\n  ];\n  function fail(message){ return {success:false,error:message}; }\n  function get(url){ return window.HikariBridge.nativeHttpGet(url, HEADERS); }\n  function htmlOf(response){\n    if (typeof response === \"string\") return response;\n    if (response && typeof response.body === \"string\") return response.body;\n    if (response && typeof response.data === \"string\") return response.data;\n    if (response && typeof response.text === \"string\") return response.text;\n    throw new Error(\"استجابة HTTP ليست نص HTML قابلاً للتحليل\");\n  }\n  function parseListing(url){\n    try {\n      var doc = new DOMParser().parseFromString(htmlOf(get(url)), \"text/html\");\n      var seen = {};\n      var items = [];\n      Array.prototype.forEach.call(doc.querySelectorAll(\"a[href]\"), function(a){\n        var href = a.href || \"\";\n        if (href.indexOf(BASE + \"/manga/\") !== 0 || seen[href]) return;\n        var title = (a.textContent || \"\").replace(/\\\\s+/g, \" \").trim();\n        if (!title) return;\n        seen[href] = true;\n        items.push({title:title,url:href,contentType:\"comic\"});\n      });\n      return {success:true,data:{contentType:\"comic\",items:items}};\n    } catch (e) { return fail(String(e && e.message || e)); }\n  }\n  function unsupported(name){ return fail(name + \" غير منفذة: لم تتوفر استجابة عامة قابلة للتحقق لبنية هذه الصفحة، ولا يُفترض شكل DOM غير مشاهد.\"); }\n  function homeUrl(options){\n    options = options || {};\n    if (!options.section || options.section === \"latest\") return BASE + \"/\";\n    if (options.section !== \"browse\") return null;\n    var page = Number(options.page || 1);\n    if (!isFinite(page) || page < 1 || Math.floor(page) !== page) return null;\n    return page === 1 ? BASE + \"/browse/\" : BASE + \"/browse/page/\" + page + \"/\";\n  }\n  return {\n    scrapeHome:function(options){\n      var url = homeUrl(options);\n      if (!url) return fail(\"القسم أو رقم الصفحة غير صالح/غير مدعوم\");\n      return parseListing(url);\n    },\n    getHomeSections:function(){ return HOME_SECTIONS; },\n    scrapeSearch:function(query){\n      if (!query) return fail(\"يلزم نص بحث\");\n      return fail(\"البحث غير منفذ: واجهة البحث وسلوكها لم يمكن التحقق منهما من الموقع العام.\");\n    },\n    scrapeDetails:function(url){ return unsupported(\"التفاصيل\"); },\n    scrapeChapters:function(url){ return unsupported(\"الفصول\"); },\n    scrapePages:function(url){ return unsupported(\"صفحات الفصل\"); }\n  };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "latest",
+      "label": "آخر الإصدارات",
+      "options": {
+        "section": "latest"
+      }
+    },
+    {
+      "id": "browse",
+      "label": "تصفح المانجا",
+      "options": {
+        "section": "browse",
+        "page": 1
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "آخر الإصدارات",
+      "query": "{\"section\":\"latest\"}"
+    },
+    {
+      "title": "تصفح المانجا",
+      "query": "{\"section\":\"browse\",\"page\":1}"
+    }
+  ]
 }

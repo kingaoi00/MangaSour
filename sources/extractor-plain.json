@@ -6,5 +6,6 @@
     "baseUrl": "",
     "checkUrl": ""
   },
-  "status": "not_applicable"
+  "status": "not_applicable",
+  "tabs": []
 }

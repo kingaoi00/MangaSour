@@ -6,5 +6,119 @@
     "baseUrl": "https://en-thunderscans.com",
     "checkUrl": "https://en-thunderscans.com/comics/?order=popular"
   },
-  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://en-thunderscans.com\";\n  var HEADERS = JSON.stringify({\"User-Agent\":\"Mozilla/5.0 (compatible; HikariManga/1.0)\"});\n  function ok(data){ return {success:true,data:data}; }\n  function fail(error){ return {success:false,error:String(error)}; }\n  function argValue(x, keys){\n    if (typeof x === \"string\") return x;\n    x = x || {};\n    for (var i=0;i<keys.length;i++) if (x[keys[i]] != null) return x[keys[i]];\n    return \"\";\n  }\n  function getDoc(url){\n    var raw = window.HikariBridge.nativeHttpGet(url, HEADERS);\n    if (raw && typeof raw === \"object\" && raw.body != null) raw = raw.body;\n    if (typeof raw !== \"string\") raw = String(raw || \"\");\n    if (!raw) throw new Error(\"Empty response\");\n    return new DOMParser().parseFromString(raw, \"text/html\");\n  }\n  function abs(url){ try { return new URL(url, BASE).href; } catch(e){ return url || \"\"; } }\n  function text(el){ return el ? (el.textContent || \"\").replace(/\\s+/g,\" \").trim() : \"\"; }\n  function cardData(card){\n    var a = card.querySelector(\".bsx a[href]\") || card.querySelector(\"a[href]\");\n    if (!a) return null;\n    var title = a.getAttribute(\"title\") || text(card.querySelector(\".tt\")) || text(a);\n    var img = card.querySelector(\"img\");\n    var chapter = card.querySelector(\".epxs\");\n    var status = card.querySelector(\".status\");\n    var score = card.querySelector(\".numscore\");\n    return {title:title,url:abs(a.getAttribute(\"href\")),cover:img ? abs(img.getAttribute(\"src\") || img.getAttribute(\"data-src\")) : \"\",latestChapter:text(chapter),status:text(status),rating:text(score)};\n  }\n  function scrapeHome(){\n    try { var d=getDoc(BASE); var items=[]; Array.prototype.forEach.call(d.querySelectorAll(\".bs\"),function(c){var x=cardData(c);if(x)items.push(x);}); return ok({contentType:\"comic\",items:items}); }\n    catch(e){ return fail(e.message || e); }\n  }\n  function scrapeSearch(query){\n    try { var q=argValue(query,[\"query\",\"keyword\",\"search\"]); var d=getDoc(BASE + \"/?s=\" + encodeURIComponent(q)); var items=[]; Array.prototype.forEach.call(d.querySelectorAll(\".bs\"),function(c){var x=cardData(c);if(x)items.push(x);}); return ok({contentType:\"comic\",query:q,items:items}); }\n    catch(e){ return fail(e.message || e); }\n  }\n  function scrapeDetails(input){\n    try { var url=abs(argValue(input,[\"url\",\"link\",\"id\"])); if(url===BASE+\"/\") return fail(\"Series URL required\"); var d=getDoc(url); var root=d.querySelector(\".manga-info\") || d.querySelector(\"#content\"); if(!root) return fail(\"Series detail structure not found\");\n      var title=text(root.querySelector(\"h1\")) || text(d.querySelector(\"h1\")); var chapters=[];\n      Array.prototype.forEach.call(d.querySelectorAll(\".chapterlist a[href]\"),function(a){chapters.push({title:text(a),url:abs(a.getAttribute(\"href\"))});});\n      var cover=root.querySelector(\"img\"); var synopsis=root.querySelector(\".description\") || root.querySelector(\".desc\");\n      return ok({contentType:\"comic\",title:title,url:url,cover:cover?abs(cover.getAttribute(\"src\")||cover.getAttribute(\"data-src\")):\"\",synopsis:text(synopsis),chapters:chapters});\n    } catch(e){ return fail(e.message || e); }\n  }\n  function scrapeChapters(input){\n    var r=scrapeDetails(input); if(!r.success) return r;\n    return ok({contentType:\"comic\",seriesTitle:r.data.title,chapters:r.data.chapters});\n  }\n  function scrapePages(input){\n    try { var url=abs(argValue(input,[\"url\",\"link\",\"id\"])); if(url===BASE+\"/\") return fail(\"Chapter URL required\"); var d=getDoc(url); var body=d.querySelector(\".readercontent .chapterbody\"); if(!body) body=d.querySelector(\".chapterbody\");\n      var allText=text(body || d.querySelector(\"#content\"));\n      if(/This chapter is locked|Buy now|Free in/i.test(allText)) return fail(\"Chapter is locked behind purchase/coins; access not attempted\");\n      if(!body) return fail(\"Chapter reader not found\");\n      var pages=[]; Array.prototype.forEach.call(body.querySelectorAll(\"img\"),function(img){var src=img.getAttribute(\"data-src\")||img.getAttribute(\"src\"); if(src && !/readerarea\\.svg/i.test(src)) pages.push(abs(src));});\n      if(!pages.length) return fail(\"No publicly available chapter page images found\");\n      return ok({contentType:\"comic\",chapterTitle:text(body.querySelector(\"h1\"))||text(d.querySelector(\"h1\")),pages:pages});\n    } catch(e){ return fail(e.message || e); }\n  }\n  return {scrapeHome:scrapeHome,scrapeSearch:scrapeSearch,scrapeDetails:scrapeDetails,scrapeChapters:scrapeChapters,scrapePages:scrapePages};\n})();\n"
+  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://en-thunderscans.com\";\n  var HEADERS = JSON.stringify({\"User-Agent\":\"Mozilla/5.0 (compatible; HikariManga/1.0)\"});\n  function ok(data){ return {success:true,data:data}; }\n  function fail(error){ return {success:false,error:String(error)}; }\n  function argValue(x, keys){\n    if (typeof x === \"string\") return x;\n    x = x || {};\n    for (var i=0;i<keys.length;i++) if (x[keys[i]] != null) return x[keys[i]];\n    return \"\";\n  }\n  function getDoc(url){\n    var raw = window.HikariBridge.nativeHttpGet(url, HEADERS);\n    if (raw && typeof raw === \"object\" && raw.body != null) raw = raw.body;\n    if (typeof raw !== \"string\") raw = String(raw || \"\");\n    if (!raw) throw new Error(\"Empty response\");\n    return new DOMParser().parseFromString(raw, \"text/html\");\n  }\n  function abs(url){ try { return new URL(url, BASE).href; } catch(e){ return url || \"\"; } }\n  function text(el){ return el ? (el.textContent || \"\").replace(/\\s+/g,\" \").trim() : \"\"; }\n  function cardData(card){\n    var a = card.querySelector(\".bsx a[href]\") || card.querySelector(\"a[href]\");\n    if (!a) return null;\n    var title = a.getAttribute(\"title\") || text(card.querySelector(\".tt\")) || text(a);\n    var img = card.querySelector(\"img\");\n    var chapter = card.querySelector(\".epxs\");\n    var status = card.querySelector(\".status\");\n    var score = card.querySelector(\".numscore\");\n    return {title:title,url:abs(a.getAttribute(\"href\")),cover:img ? abs(img.getAttribute(\"src\") || img.getAttribute(\"data-src\")) : \"\",latestChapter:text(chapter),status:text(status),rating:text(score)};\n  }\n  var HOME_SECTIONS = [\n    {id:\"latest\",label:\"Latest Comics\",options:{section:\"latest\"}},\n    {id:\"popular\",label:\"Popular Comics\",options:{section:\"popular\"}},\n    {id:\"completed\",label:\"Completed\",options:{section:\"completed\"}},\n    {id:\"ongoing\",label:\"Ongoing\",options:{section:\"ongoing\"}},\n    {id:\"hiatus\",label:\"Hiatus\",options:{section:\"hiatus\"}},\n    {id:\"manga\",label:\"Manga\",options:{section:\"manga\"}},\n    {id:\"manhwa\",label:\"Manhwa\",options:{section:\"manhwa\"}},\n    {id:\"manhua\",label:\"Manhua\",options:{section:\"manhua\"}},\n    {id:\"comic\",label:\"Comics\",options:{section:\"comic\"}},\n    {id:\"novel\",label:\"Novels\",options:{section:\"novel\"}}\n  ];\n  function getHomeSections(){ return HOME_SECTIONS; }\n  function scrapeHome(options){\n    try {\n      var opts=options||{}; var section=opts.section; var page=parseInt(opts.page,10); var url=BASE;\n      if(section){\n        var params=[];\n        if(section===\"latest\") params.push(\"order=latest\");\n        else if(section===\"popular\") params.push(\"order=popular\");\n        else if(section===\"completed\"||section===\"ongoing\"||section===\"hiatus\") params.push(\"status=\"+encodeURIComponent(section));\n        else if(section===\"manga\"||section===\"manhwa\"||section===\"manhua\"||section===\"comic\"||section===\"novel\") params.push(\"type=\"+encodeURIComponent(section));\n        else return fail(\"Unknown home section: \"+section);\n        if(page>1) params.push(\"page=\"+page);\n        url=BASE+\"/comics/?\"+params.join(\"&\");\n      }\n      var d=getDoc(url); var items=[]; Array.prototype.forEach.call(d.querySelectorAll(\".bs\"),function(c){var x=cardData(c);if(x)items.push(x);}); return ok({contentType:\"comic\",items:items});\n    }\n    catch(e){ return fail(e.message || e); }\n  }\n  function scrapeSearch(query){\n    try { var q=argValue(query,[\"query\",\"keyword\",\"search\"]); var d=getDoc(BASE + \"/?s=\" + encodeURIComponent(q)); var items=[]; Array.prototype.forEach.call(d.querySelectorAll(\".bs\"),function(c){var x=cardData(c);if(x)items.push(x);}); return ok({contentType:\"comic\",query:q,items:items}); }\n    catch(e){ return fail(e.message || e); }\n  }\n  function scrapeDetails(input){\n    try { var url=abs(argValue(input,[\"url\",\"link\",\"id\"])); if(url===BASE+\"/\") return fail(\"Series URL required\"); var d=getDoc(url); var root=d.querySelector(\".manga-info\") || d.querySelector(\"#content\"); if(!root) return fail(\"Series detail structure not found\");\n      var title=text(root.querySelector(\"h1\")) || text(d.querySelector(\"h1\")); var chapters=[];\n      Array.prototype.forEach.call(d.querySelectorAll(\".chapterlist a[href]\"),function(a){chapters.push({title:text(a),url:abs(a.getAttribute(\"href\"))});});\n      var cover=root.querySelector(\"img\"); var synopsis=root.querySelector(\".description\") || root.querySelector(\".desc\");\n      return ok({contentType:\"comic\",title:title,url:url,cover:cover?abs(cover.getAttribute(\"src\")||cover.getAttribute(\"data-src\")):\"\",synopsis:text(synopsis),chapters:chapters});\n    } catch(e){ return fail(e.message || e); }\n  }\n  function scrapeChapters(input){\n    var r=scrapeDetails(input); if(!r.success) return r;\n    return ok({contentType:\"comic\",seriesTitle:r.data.title,chapters:r.data.chapters});\n  }\n  function scrapePages(input){\n    try { var url=abs(argValue(input,[\"url\",\"link\",\"id\"])); if(url===BASE+\"/\") return fail(\"Chapter URL required\"); var d=getDoc(url); var body=d.querySelector(\".readercontent .chapterbody\"); if(!body) body=d.querySelector(\".chapterbody\");\n      var allText=text(body || d.querySelector(\"#content\"));\n      if(/This chapter is locked|Buy now|Free in/i.test(allText)) return fail(\"Chapter is locked behind purchase/coins; access not attempted\");\n      if(!body) return fail(\"Chapter reader not found\");\n      var pages=[]; Array.prototype.forEach.call(body.querySelectorAll(\"img\"),function(img){var src=img.getAttribute(\"data-src\")||img.getAttribute(\"src\"); if(src && !/readerarea\\.svg/i.test(src)) pages.push(abs(src));});\n      if(!pages.length) return fail(\"No publicly available chapter page images found\");\n      return ok({contentType:\"comic\",chapterTitle:text(body.querySelector(\"h1\"))||text(d.querySelector(\"h1\")),pages:pages});\n    } catch(e){ return fail(e.message || e); }\n  }\n  return {scrapeHome:scrapeHome,getHomeSections:getHomeSections,scrapeSearch:scrapeSearch,scrapeDetails:scrapeDetails,scrapeChapters:scrapeChapters,scrapePages:scrapePages};\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "latest",
+      "label": "Latest Comics",
+      "options": {
+        "section": "latest"
+      }
+    },
+    {
+      "id": "popular",
+      "label": "Popular Comics",
+      "options": {
+        "section": "popular"
+      }
+    },
+    {
+      "id": "completed",
+      "label": "Completed",
+      "options": {
+        "section": "completed"
+      }
+    },
+    {
+      "id": "ongoing",
+      "label": "Ongoing",
+      "options": {
+        "section": "ongoing"
+      }
+    },
+    {
+      "id": "hiatus",
+      "label": "Hiatus",
+      "options": {
+        "section": "hiatus"
+      }
+    },
+    {
+      "id": "manga",
+      "label": "Manga",
+      "options": {
+        "section": "manga"
+      }
+    },
+    {
+      "id": "manhwa",
+      "label": "Manhwa",
+      "options": {
+        "section": "manhwa"
+      }
+    },
+    {
+      "id": "manhua",
+      "label": "Manhua",
+      "options": {
+        "section": "manhua"
+      }
+    },
+    {
+      "id": "comic",
+      "label": "Comics",
+      "options": {
+        "section": "comic"
+      }
+    },
+    {
+      "id": "novel",
+      "label": "Novels",
+      "options": {
+        "section": "novel"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "Latest Comics",
+      "query": "{\"section\":\"latest\"}"
+    },
+    {
+      "title": "Popular Comics",
+      "query": "{\"section\":\"popular\"}"
+    },
+    {
+      "title": "Completed",
+      "query": "{\"section\":\"completed\"}"
+    },
+    {
+      "title": "Ongoing",
+      "query": "{\"section\":\"ongoing\"}"
+    },
+    {
+      "title": "Hiatus",
+      "query": "{\"section\":\"hiatus\"}"
+    },
+    {
+      "title": "Manga",
+      "query": "{\"section\":\"manga\"}"
+    },
+    {
+      "title": "Manhwa",
+      "query": "{\"section\":\"manhwa\"}"
+    },
+    {
+      "title": "Manhua",
+      "query": "{\"section\":\"manhua\"}"
+    },
+    {
+      "title": "Comics",
+      "query": "{\"section\":\"comic\"}"
+    },
+    {
+      "title": "Novels",
+      "query": "{\"section\":\"novel\"}"
+    }
+  ]
 }

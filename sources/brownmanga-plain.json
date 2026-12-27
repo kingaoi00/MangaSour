@@ -6,6 +6,8 @@
     "baseUrl": "https://brownmanga.site",
     "checkUrl": "https://brownmanga.site/browse"
   },
-  "status": "blocked",
-  "js_scrape": ""
+  "status": "no-adapter-in-archive",
+  "js_scrape": "",
+  "home_sections": [],
+  "tabs": []
 }

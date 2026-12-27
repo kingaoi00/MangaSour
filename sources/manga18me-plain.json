@@ -7,6 +7,153 @@
     "checkUrl": "https://manga18.me/"
   },
   "is_adult": true,
-  "status": "partial-unverified",
-  "js_scrape": "/* Manga18.me: partial public HTML adapter. Adults only. */\nvar Scraper = (function () {\n  \"use strict\";\n  var BASE = \"https://manga18.me\";\n  function siteUrl(value, base) {\n    var u = new URL(value || \"\", base || BASE + \"/\");\n    if (u.protocol !== \"https:\" || u.hostname !== \"manga18.me\") throw new Error(\"Invalid site URL\");\n    return u.href;\n  }\n  function imgUrl(value, base) {\n    if (!value) return \"\";\n    var u = new URL(value.trim(), base || BASE + \"/\");\n    return u.protocol === \"https:\" ? u.href : \"\";\n  }\n  function attr(node, key) { return node ? node.getAttribute(key) || \"\" : \"\"; }\n  function text(node) { return (node && node.textContent || \"\").replace(/\\s+/g, \" \").trim(); }\n  function request(url, cookies, userAgent) {\n    var h = { \"Accept\": \"text/html\", \"User-Agent\": userAgent || \"Mozilla/5.0\" };\n    if (cookies) h.Cookie = cookies;\n    return Promise.resolve().then(function () { return window.HikariBridge.nativeHttpGet(url, JSON.stringify(h)); }).then(function (r) {\n      if (r && typeof r === \"object\" && typeof r.status === \"number\" && r.status >= 400) throw new Error(\"Site HTTP \" + r.status);\n      var html = typeof r === \"string\" ? r : r && (r.body || r.data || r.responseText);\n      if (typeof html !== \"string\" || !html.trim()) throw new Error(\"Site returned no HTML text\");\n      return new DOMParser().parseFromString(html, \"text/html\");\n    });\n  }\n  function result(p) { return p.then(function (data) { return { success: true, data: data }; }).catch(function (e) { return { success: false, error: String(e && e.message || e) }; }); }\n  function workItems(doc) {\n    var seen = {}, out = [];\n    Array.prototype.forEach.call(doc.querySelectorAll(\"a[href]\"), function (a) {\n      var url; try { url = siteUrl(attr(a, \"href\")); } catch (_) { return; }\n      if (!/^\\/manga\\/[^/]+\\/?$/.test(new URL(url).pathname)) return;\n      var img = a.querySelector(\"img\"), title = attr(a, \"title\") || text(a) || attr(img, \"alt\");\n      if (!title || seen[url]) return;\n      seen[url] = true;\n      out.push({ title: title, url: url, image: imgUrl(attr(img, \"data-src\") || attr(img, \"src\")), contentType: \"image\", is_adult: true });\n    });\n    return out;\n  }\n  function chapters(doc, series) {\n    var prefix = new URL(series).pathname.replace(/\\/$/, \"\") + \"/chapter-\", out = [], seen = {};\n    Array.prototype.forEach.call(doc.querySelectorAll(\"a[href]\"), function (a) {\n      var u; try { u = siteUrl(attr(a, \"href\")); } catch (_) { return; }\n      if (new URL(u).pathname.indexOf(prefix) !== 0 || seen[u]) return;\n      seen[u] = true; out.push({ title: text(a) || attr(a, \"title\"), url: u });\n    });\n    return out;\n  }\n  function details(url, cookies, userAgent) {\n    var target = siteUrl(url);\n    if (!/^\\/manga\\/[^/]+\\/?$/.test(new URL(target).pathname)) throw new Error(\"Invalid series URL\");\n    return request(target, cookies, userAgent).then(function (doc) {\n      var title = text(doc.querySelector(\"h1\"));\n      if (!title) throw new Error(\"Series title not found in public HTML\");\n      return { title: title, url: target, image: imgUrl(attr(doc.querySelector('meta[property=\"og:image\"]'), \"content\")), description: attr(doc.querySelector('meta[property=\"og:description\"]'), \"content\"), contentType: \"image\", is_adult: true, chapters: chapters(doc, target) };\n    });\n  }\n  function scrapeHome(options, cookies, userAgent) {\n    return result(request(BASE + \"/\", cookies, userAgent).then(function (doc) {\n      var items = workItems(doc); if (!items.length) throw new Error(\"No public series cards found\");\n      return { contentType: \"image\", items: items };\n    }));\n  }\n  function scrapeSearch() { return Promise.resolve({ success: false, error: \"Search endpoint has not been verified for this source\" }); }\n  function scrapeDetails(url, cookies, userAgent) { return result(Promise.resolve().then(function () { return details(url, cookies, userAgent); })); }\n  function scrapeChapters(url, cookies, userAgent) {\n    return result(Promise.resolve().then(function () { return details(url, cookies, userAgent); }).then(function (d) {\n      if (!d.chapters.length) throw new Error(\"No chapter links found in public HTML\");\n      return { contentType: \"image\", chapters: d.chapters };\n    }));\n  }\n  function scrapePages(url, cookies, userAgent) {\n    return result(Promise.resolve().then(function () {\n      var target = siteUrl(url);\n      if (!/^\\/manga\\/[^/]+\\/chapter-[^/]+\\/?$/.test(new URL(target).pathname)) throw new Error(\"Invalid chapter URL\");\n      return request(target, cookies, userAgent).then(function (doc) {\n        var pages = [];\n        Array.prototype.forEach.call(doc.querySelectorAll(\"img[alt]\"), function (img) {\n          if (!/\\bpage\\s*\\d+\\s*$/i.test(attr(img, \"alt\"))) return;\n          var src = imgUrl(attr(img, \"data-src\") || attr(img, \"src\"), target);\n          if (src) pages.push({ page_num: pages.length + 1, img_url: src });\n        });\n        if (!pages.length) throw new Error(\"No chapter image tags with verified page labels found\");\n        return { contentType: \"image\", pages: pages };\n      });\n    }));\n  }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+  "status": "partial-verified",
+  "js_scrape": "/* Manga18.me: partial public HTML adapter. Adults only. */\nvar Scraper = (function () {\n  \"use strict\";\n  var BASE = \"https://manga18.me\";\n  function siteUrl(value, base) {\n    var u = new URL(value || \"\", base || BASE + \"/\");\n    if (u.protocol !== \"https:\" || u.hostname !== \"manga18.me\") throw new Error(\"Invalid site URL\");\n    return u.href;\n  }\n  function imgUrl(value, base) {\n    if (!value) return \"\";\n    var u = new URL(value.trim(), base || BASE + \"/\");\n    return u.protocol === \"https:\" ? u.href : \"\";\n  }\n  function attr(node, key) { return node ? node.getAttribute(key) || \"\" : \"\"; }\n  function text(node) { return (node && node.textContent || \"\").replace(/\\s+/g, \" \").trim(); }\n  function request(url, cookies, userAgent) {\n    var h = { \"Accept\": \"text/html\", \"User-Agent\": userAgent || \"Mozilla/5.0\" };\n    if (cookies) h.Cookie = cookies;\n    return Promise.resolve().then(function () { return window.HikariBridge.nativeHttpGet(url, JSON.stringify(h)); }).then(function (r) {\n      if (r && typeof r === \"object\" && typeof r.status === \"number\" && r.status >= 400) throw new Error(\"Site HTTP \" + r.status);\n      var html = typeof r === \"string\" ? r : r && (r.body || r.data || r.responseText);\n      if (typeof html !== \"string\" || !html.trim()) throw new Error(\"Site returned no HTML text\");\n      return new DOMParser().parseFromString(html, \"text/html\");\n    });\n  }\n  function result(p) { return p.then(function (data) { return { success: true, data: data }; }).catch(function (e) { return { success: false, error: String(e && e.message || e) }; }); }\n  function workItems(doc) {\n    var seen = {}, out = [];\n    Array.prototype.forEach.call(doc.querySelectorAll(\"a[href]\"), function (a) {\n      var url; try { url = siteUrl(attr(a, \"href\")); } catch (_) { return; }\n      if (!/^\\/manga\\/[^/]+\\/?$/.test(new URL(url).pathname)) return;\n      var img = a.querySelector(\"img\"), title = attr(a, \"title\") || text(a) || attr(img, \"alt\");\n      if (!title || seen[url]) return;\n      seen[url] = true;\n      out.push({ title: title, url: url, image: imgUrl(attr(img, \"data-src\") || attr(img, \"src\")), contentType: \"image\", is_adult: true });\n    });\n    return out;\n  }\n  function chapters(doc, series) {\n    var prefix = new URL(series).pathname.replace(/\\/$/, \"\") + \"/chapter-\", out = [], seen = {};\n    Array.prototype.forEach.call(doc.querySelectorAll(\"a[href]\"), function (a) {\n      var u; try { u = siteUrl(attr(a, \"href\")); } catch (_) { return; }\n      if (new URL(u).pathname.indexOf(prefix) !== 0 || seen[u]) return;\n      seen[u] = true; out.push({ title: text(a) || attr(a, \"title\"), url: u });\n    });\n    return out;\n  }\n  function details(url, cookies, userAgent) {\n    var target = siteUrl(url);\n    if (!/^\\/manga\\/[^/]+\\/?$/.test(new URL(target).pathname)) throw new Error(\"Invalid series URL\");\n    return request(target, cookies, userAgent).then(function (doc) {\n      var title = text(doc.querySelector(\"h1\"));\n      if (!title) throw new Error(\"Series title not found in public HTML\");\n      return { title: title, url: target, image: imgUrl(attr(doc.querySelector('meta[property=\"og:image\"]'), \"content\")), description: attr(doc.querySelector('meta[property=\"og:description\"]'), \"content\"), contentType: \"image\", is_adult: true, chapters: chapters(doc, target) };\n    });\n  }\n  var HOME_SECTIONS = [\n    { id: \"latest\", label: \"Latest (home)\", options: { section: \"latest\" } },\n    { id: \"completed-latest\", label: \"Completed — Latest\", options: { section: \"completed-latest\" } },\n    { id: \"completed-alphabet\", label: \"Completed — A-Z\", options: { section: \"completed-alphabet\" } },\n    { id: \"completed-rating\", label: \"Completed — Rating\", options: { section: \"completed-rating\" } },\n    { id: \"completed-trending\", label: \"Completed — Trending\", options: { section: \"completed-trending\" } },\n    { id: \"adult-latest\", label: \"Adult — Latest\", options: { section: \"adult-latest\" } },\n    { id: \"adult-alphabet\", label: \"Adult — A-Z\", options: { section: \"adult-alphabet\" } },\n    { id: \"adult-rating\", label: \"Adult — Rating\", options: { section: \"adult-rating\" } },\n    { id: \"adult-trending\", label: \"Adult — Trending\", options: { section: \"adult-trending\" } },\n    { id: \"josei-latest\", label: \"Josei — Latest\", options: { section: \"josei-latest\" } },\n    { id: \"josei-alphabet\", label: \"Josei — A-Z\", options: { section: \"josei-alphabet\" } },\n    { id: \"josei-rating\", label: \"Josei — Rating\", options: { section: \"josei-rating\" } },\n    { id: \"josei-trending\", label: \"Josei — Trending\", options: { section: \"josei-trending\" } }\n  ];\n  var HOME_ROUTES = {\n    \"latest\": { path: \"/\" },\n    \"completed-latest\": { path: \"/completed\", order: \"latest\" },\n    \"completed-alphabet\": { path: \"/completed\", order: \"alphabet\" },\n    \"completed-rating\": { path: \"/completed\", order: \"rating\" },\n    \"completed-trending\": { path: \"/completed\", order: \"trending\" },\n    \"adult-latest\": { path: \"/genre/adult\", order: \"latest\" },\n    \"adult-alphabet\": { path: \"/genre/adult\", order: \"alphabet\" },\n    \"adult-rating\": { path: \"/genre/adult\", order: \"rating\" },\n    \"adult-trending\": { path: \"/genre/adult\", order: \"trending\" },\n    \"josei-latest\": { path: \"/genre/josei\", order: \"latest\" },\n    \"josei-alphabet\": { path: \"/genre/josei\", order: \"alphabet\" },\n    \"josei-rating\": { path: \"/genre/josei\", order: \"rating\" },\n    \"josei-trending\": { path: \"/genre/josei\", order: \"trending\" }\n  };\n  function getHomeSections() { return HOME_SECTIONS.map(function (s) { return { id: s.id, label: s.label, options: Object.assign({}, s.options) }; }); }\n  function homeUrl(options) {\n    options = options || {};\n    var key = options.section || \"latest\", route = HOME_ROUTES[key];\n    if (!route) throw new Error(\"Unknown or unverified home section\");\n    var page = options.page == null ? 1 : Number(options.page);\n    if (!Number.isInteger(page) || page < 1 || page > 1000) throw new Error(\"Invalid page number\");\n    if (page > 1 && key === \"latest\") throw new Error(\"Pagination is not verified for the home page\");\n    var path = route.path;\n    if (page > 1) path += \"/\" + page;\n    var url = BASE + path + (route.order ? \"?orderby=\" + encodeURIComponent(route.order) : \"\");\n    return siteUrl(url);\n  }\n  function scrapeHome(options, cookies, userAgent) {\n    var target; try { target = homeUrl(options); } catch (e) { return Promise.resolve({ success: false, error: String(e.message || e) }); }\n    return result(request(target, cookies, userAgent).then(function (doc) {\n      var items = workItems(doc); if (!items.length) throw new Error(\"No public series cards found\");\n      return { contentType: \"image\", items: items };\n    }));\n  }\n  function scrapeSearch() { return Promise.resolve({ success: false, error: \"Search endpoint has not been verified for this source\" }); }\n  function scrapeDetails(url, cookies, userAgent) { return result(Promise.resolve().then(function () { return details(url, cookies, userAgent); })); }\n  function scrapeChapters(url, cookies, userAgent) {\n    return result(Promise.resolve().then(function () { return details(url, cookies, userAgent); }).then(function (d) {\n      if (!d.chapters.length) throw new Error(\"No chapter links found in public HTML\");\n      return { contentType: \"image\", chapters: d.chapters };\n    }));\n  }\n  function scrapePages(url, cookies, userAgent) {\n    return result(Promise.resolve().then(function () {\n      var target = siteUrl(url);\n      if (!/^\\/manga\\/[^/]+\\/chapter-[^/]+\\/?$/.test(new URL(target).pathname)) throw new Error(\"Invalid chapter URL\");\n      return request(target, cookies, userAgent).then(function (doc) {\n        var pages = [];\n        Array.prototype.forEach.call(doc.querySelectorAll(\"img[alt]\"), function (img) {\n          if (!/\\bpage\\s*\\d+\\s*$/i.test(attr(img, \"alt\"))) return;\n          var src = imgUrl(attr(img, \"data-src\") || attr(img, \"src\"), target);\n          if (src) pages.push({ page_num: pages.length + 1, img_url: src });\n        });\n        if (!pages.length) throw new Error(\"No chapter image tags with verified page labels found\");\n        return { contentType: \"image\", pages: pages };\n      });\n    }));\n  }\n  return { scrapeHome: scrapeHome, getHomeSections: getHomeSections, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "latest",
+      "label": "Latest (home)",
+      "options": {
+        "section": "latest"
+      }
+    },
+    {
+      "id": "completed-latest",
+      "label": "Completed — Latest",
+      "options": {
+        "section": "completed-latest"
+      }
+    },
+    {
+      "id": "completed-alphabet",
+      "label": "Completed — A-Z",
+      "options": {
+        "section": "completed-alphabet"
+      }
+    },
+    {
+      "id": "completed-rating",
+      "label": "Completed — Rating",
+      "options": {
+        "section": "completed-rating"
+      }
+    },
+    {
+      "id": "completed-trending",
+      "label": "Completed — Trending",
+      "options": {
+        "section": "completed-trending"
+      }
+    },
+    {
+      "id": "adult-latest",
+      "label": "Adult — Latest",
+      "options": {
+        "section": "adult-latest"
+      }
+    },
+    {
+      "id": "adult-alphabet",
+      "label": "Adult — A-Z",
+      "options": {
+        "section": "adult-alphabet"
+      }
+    },
+    {
+      "id": "adult-rating",
+      "label": "Adult — Rating",
+      "options": {
+        "section": "adult-rating"
+      }
+    },
+    {
+      "id": "adult-trending",
+      "label": "Adult — Trending",
+      "options": {
+        "section": "adult-trending"
+      }
+    },
+    {
+      "id": "josei-latest",
+      "label": "Josei — Latest",
+      "options": {
+        "section": "josei-latest"
+      }
+    },
+    {
+      "id": "josei-alphabet",
+      "label": "Josei — A-Z",
+      "options": {
+        "section": "josei-alphabet"
+      }
+    },
+    {
+      "id": "josei-rating",
+      "label": "Josei — Rating",
+      "options": {
+        "section": "josei-rating"
+      }
+    },
+    {
+      "id": "josei-trending",
+      "label": "Josei — Trending",
+      "options": {
+        "section": "josei-trending"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "Latest (home)",
+      "query": "{\"section\":\"latest\"}"
+    },
+    {
+      "title": "Completed — Latest",
+      "query": "{\"section\":\"completed-latest\"}"
+    },
+    {
+      "title": "Completed — A-Z",
+      "query": "{\"section\":\"completed-alphabet\"}"
+    },
+    {
+      "title": "Completed — Rating",
+      "query": "{\"section\":\"completed-rating\"}"
+    },
+    {
+      "title": "Completed — Trending",
+      "query": "{\"section\":\"completed-trending\"}"
+    },
+    {
+      "title": "Adult — Latest",
+      "query": "{\"section\":\"adult-latest\"}"
+    },
+    {
+      "title": "Adult — A-Z",
+      "query": "{\"section\":\"adult-alphabet\"}"
+    },
+    {
+      "title": "Adult — Rating",
+      "query": "{\"section\":\"adult-rating\"}"
+    },
+    {
+      "title": "Adult — Trending",
+      "query": "{\"section\":\"adult-trending\"}"
+    },
+    {
+      "title": "Josei — Latest",
+      "query": "{\"section\":\"josei-latest\"}"
+    },
+    {
+      "title": "Josei — A-Z",
+      "query": "{\"section\":\"josei-alphabet\"}"
+    },
+    {
+      "title": "Josei — Rating",
+      "query": "{\"section\":\"josei-rating\"}"
+    },
+    {
+      "title": "Josei — Trending",
+      "query": "{\"section\":\"josei-trending\"}"
+    }
+  ]
 }

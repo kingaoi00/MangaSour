@@ -6,5 +6,53 @@
     "baseUrl": "https://arenascan.com",
     "checkUrl": "https://arenascan.com/manga/?order=popular"
   },
-  "js_scrape": "var Scraper = (function () {\n  var base = 'https://arenascan.com';\n  var headers = JSON.stringify({ 'User-Agent': 'Mozilla/5.0' });\n  function fail(e) { return { success: false, error: String(e && e.message ? e.message : e) }; }\n  function get(url) {\n    return window.HikariBridge.nativeHttpGet(url, headers).then(function (r) {\n      var text = typeof r === 'string' ? r : (r && (r.body || r.responseText || r.data));\n      if (typeof text !== 'string') throw new Error('Unexpected HTTP response');\n      return new DOMParser().parseFromString(text, 'text/html');\n    });\n  }\n  function abs(v, doc) { try { return new URL(v, doc.baseURI || base).href; } catch (_) { return v || ''; } }\n  function text(el) { return el ? (el.textContent || '').trim().replace(/\\\\s+/g, ' ') : ''; }\n  function wrap(p) { return p.then(function (data) { return { success: true, data: data }; }).catch(fail); }\n  function cards(doc) {\n    var out = [], seen = {};\n    Array.prototype.forEach.call(doc.querySelectorAll('.mrc-img, .ts-post-image'), function (img) {\n      var a = img.closest('a[href]'); if (!a) return;\n      var u = abs(a.getAttribute('href'), doc); if (seen[u]) return; seen[u] = 1;\n      out.push({ title: img.getAttribute('alt') || a.getAttribute('title') || text(a), url: u, cover: abs(img.getAttribute('src'), doc) });\n    });\n    return out;\n  }\n  function scrapeHome() { return wrap(get(base + '/').then(function (d) { return { contentType: 'manga', items: cards(d) }; })); }\n  function scrapeSearch(query) { return wrap(get(base + '/?s=' + encodeURIComponent(query || '')).then(function (d) { return { contentType: 'manga', items: cards(d) }; })); }\n  function scrapeDetails(url) { return wrap(get(url).then(function (d) {\n    var h = d.querySelector('h1'), cover = d.querySelector('.mrc-series__cover img');\n    return { contentType: 'manga', title: text(h), url: url, cover: cover ? abs(cover.getAttribute('src'), d) : '', description: text(d.querySelector('.entry-content, .description')), chapters: Array.prototype.map.call(d.querySelectorAll('.mrc-chapters a[href]'), function (a) { return { title: text(a), url: abs(a.getAttribute('href'), d) }; }) };\n  })); }\n  function scrapeChapters(url) { return wrap(get(url).then(function (d) { return { contentType: 'manga', items: Array.prototype.map.call(d.querySelectorAll('.mrc-chapters a[href]'), function (a) { return { title: text(a), url: abs(a.getAttribute('href'), d) }; }) }; })); }\n  function scrapePages(url) { return wrap(get(url).then(function (d) {\n    var root = d.querySelector('#readerarea'), imgs = [];\n    if (root) {\n      Array.prototype.forEach.call(root.querySelectorAll('img[src]'), function (im) { imgs.push(abs(im.getAttribute('src'), d)); });\n      Array.prototype.forEach.call(root.querySelectorAll('noscript'), function (ns) {\n        var nd = new DOMParser().parseFromString(ns.textContent || ns.innerHTML || '', 'text/html');\n        Array.prototype.forEach.call(nd.querySelectorAll('img[src]'), function (im) { imgs.push(abs(im.getAttribute('src'), d)); });\n      });\n    }\n    return { contentType: 'manga', pages: imgs.filter(function (v, i, a) { return a.indexOf(v) === i; }) };\n  })); }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+  "js_scrape": "var Scraper = (function () {\n  var base = 'https://arenascan.com';\n  var headers = JSON.stringify({ 'User-Agent': 'Mozilla/5.0' });\n  var homeSections = [\n    { id: 'popular', label: 'Popular Today', options: { section: 'popular' } },\n    { id: 'new_series', label: 'New Series', options: { section: 'new_series' } },\n    { id: 'latest_update', label: 'Latest Update', options: { section: 'latest_update' } },\n    { id: 'completed', label: 'Completed Series', options: { section: 'completed' } }\n  ];\n  var sectionUrls = {\n    popular: base + '/manga/?order=popular',\n    new_series: base + '/manga/?order=latest',\n    latest_update: base + '/manga/?order=update',\n    completed: base + '/manga/?status=completed&order=update'\n  };\n  function fail(e) { return { success: false, error: String(e && e.message ? e.message : e) }; }\n  function get(url) {\n    return window.HikariBridge.nativeHttpGet(url, headers).then(function (r) {\n      var text = typeof r === 'string' ? r : (r && (r.body || r.responseText || r.data));\n      if (typeof text !== 'string') throw new Error('Unexpected HTTP response');\n      return new DOMParser().parseFromString(text, 'text/html');\n    });\n  }\n  function abs(v, doc) { try { return new URL(v, doc.baseURI || base).href; } catch (_) { return v || ''; } }\n  function text(el) { return el ? (el.textContent || '').trim().replace(/\\\\s+/g, ' ') : ''; }\n  function wrap(p) { return p.then(function (data) { return { success: true, data: data }; }).catch(fail); }\n  function cards(doc) {\n    var out = [], seen = {};\n    Array.prototype.forEach.call(doc.querySelectorAll('.mrc-img, .ts-post-image'), function (img) {\n      var a = img.closest('a[href]'); if (!a) return;\n      var u = abs(a.getAttribute('href'), doc); if (seen[u]) return; seen[u] = 1;\n      out.push({ title: img.getAttribute('alt') || a.getAttribute('title') || text(a), url: u, cover: abs(img.getAttribute('src'), doc) });\n    });\n    return out;\n  }\n  function getHomeSections() { return homeSections; }\n  function scrapeHome(options) {\n    options = options || {};\n    var page = options.page == null ? 1 : Number(options.page);\n    if (!isFinite(page) || page !== 1) return Promise.resolve({ success: false, error: 'Pagination beyond page 1 is not verified for this source' });\n    var url = options.section ? sectionUrls[options.section] : base + '/';\n    if (!url) return Promise.resolve({ success: false, error: 'Unknown home section' });\n    return wrap(get(url).then(function (d) { return { contentType: 'manga', items: cards(d) }; }));\n  }\n  function scrapeSearch(query) { return wrap(get(base + '/?s=' + encodeURIComponent(query || '')).then(function (d) { return { contentType: 'manga', items: cards(d) }; })); }\n  function scrapeDetails(url) { return wrap(get(url).then(function (d) {\n    var h = d.querySelector('h1'), cover = d.querySelector('.mrc-series__cover img');\n    return { contentType: 'manga', title: text(h), url: url, cover: cover ? abs(cover.getAttribute('src'), d) : '', description: text(d.querySelector('.entry-content, .description')), chapters: Array.prototype.map.call(d.querySelectorAll('.mrc-chapters a[href]'), function (a) { return { title: text(a), url: abs(a.getAttribute('href'), d) }; }) };\n  })); }\n  function scrapeChapters(url) { return wrap(get(url).then(function (d) { return { contentType: 'manga', items: Array.prototype.map.call(d.querySelectorAll('.mrc-chapters a[href]'), function (a) { return { title: text(a), url: abs(a.getAttribute('href'), d) }; }) }; })); }\n  function scrapePages(url) { return wrap(get(url).then(function (d) {\n    var root = d.querySelector('#readerarea'), imgs = [];\n    if (root) {\n      Array.prototype.forEach.call(root.querySelectorAll('img[src]'), function (im) { imgs.push(abs(im.getAttribute('src'), d)); });\n      Array.prototype.forEach.call(root.querySelectorAll('noscript'), function (ns) {\n        var nd = new DOMParser().parseFromString(ns.textContent || ns.innerHTML || '', 'text/html');\n        Array.prototype.forEach.call(nd.querySelectorAll('img[src]'), function (im) { imgs.push(abs(im.getAttribute('src'), d)); });\n      });\n    }\n    return { contentType: 'manga', pages: imgs.filter(function (v, i, a) { return a.indexOf(v) === i; }) };\n  })); }\n  return { scrapeHome: scrapeHome, getHomeSections: getHomeSections, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "popular",
+      "label": "Popular Today",
+      "options": {
+        "section": "popular"
+      }
+    },
+    {
+      "id": "new_series",
+      "label": "New Series",
+      "options": {
+        "section": "new_series"
+      }
+    },
+    {
+      "id": "latest_update",
+      "label": "Latest Update",
+      "options": {
+        "section": "latest_update"
+      }
+    },
+    {
+      "id": "completed",
+      "label": "Completed Series",
+      "options": {
+        "section": "completed"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "Popular Today",
+      "query": "{\"section\":\"popular\"}"
+    },
+    {
+      "title": "New Series",
+      "query": "{\"section\":\"new_series\"}"
+    },
+    {
+      "title": "Latest Update",
+      "query": "{\"section\":\"latest_update\"}"
+    },
+    {
+      "title": "Completed Series",
+      "query": "{\"section\":\"completed\"}"
+    }
+  ]
 }

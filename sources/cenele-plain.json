@@ -6,5 +6,86 @@
     "baseUrl": "https://cenele.com",
     "checkUrl": "https://cenele.com/cont/?m_orderby=trending"
   },
-  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://cenele.com\";\n  var CATALOG = BASE + \"/cont/?m_orderby=trending\";\n  function ok(data) { return { success: true, data: data }; }\n  function fail(error) { return { success: false, error: String(error || \"Unknown error\") }; }\n  function abs(href, base) { try { return new URL(href, base || BASE).href; } catch (_) { return \"\"; } }\n  function get(url) {\n    var raw = window.HikariBridge.nativeHttpGet(url, JSON.stringify({ \"User-Agent\": \"Mozilla/5.0\" }));\n    if (typeof raw !== \"string\") raw = String(raw || \"\");\n    return raw;\n  }\n  function doc(url) { return new DOMParser().parseFromString(get(url), \"text/html\"); }\n  function text(el) { return el ? (el.textContent || \"\").replace(/\\s+/g, \" \").trim() : \"\"; }\n  function links(d, predicate) {\n    var out = [], seen = {};\n    Array.prototype.forEach.call(d.querySelectorAll(\"a[href]\"), function (a) {\n      var url = abs(a.getAttribute(\"href\"));\n      if (!url || !predicate(url, a)) return;\n      if (!seen[url]) { seen[url] = true; out.push({ title: text(a), url: url }); }\n    });\n    return out;\n  }\n  function novelLinks(d) {\n    return links(d, function (url) {\n      return /^https:\\/\\/cenele\\.com\\/cont\\/[^/]+\\/?(?:[?#].*)?$/.test(url);\n    });\n  }\n  function scrapeHome() {\n    try {\n      var d = doc(CATALOG);\n      return ok({ contentType: \"novel\", items: novelLinks(d), sourceUrl: CATALOG });\n    } catch (e) { return fail(e); }\n  }\n  function scrapeSearch(query) {\n    try {\n      var q = typeof query === \"string\" ? query : (query && (query.query || query.keyword || query.search) || \"\");\n      var url = BASE + \"/?s=\" + encodeURIComponent(q);\n      var d = doc(url);\n      return ok({ contentType: \"novel\", items: novelLinks(d), sourceUrl: url });\n    } catch (e) { return fail(e); }\n  }\n  function scrapeDetails(url) {\n    try {\n      var target = typeof url === \"string\" ? url : (url && (url.url || url.link) || \"\");\n      if (!target) throw new Error(\"Novel URL required\");\n      var d = doc(abs(target));\n      var h = d.querySelector(\"h1\");\n      var title = text(h);\n      var chapterItems = links(d, function (u) {\n        return u.indexOf(abs(target).replace(/\\/$/, \"\") + \"/\") === 0 && /الفصل/i.test(decodeURIComponent(u));\n      });\n      var paragraphs = Array.prototype.map.call(d.querySelectorAll(\"p\"), text).filter(Boolean);\n      return ok({ contentType: \"novel\", title: title, url: abs(target), description: paragraphs.join(\"\\n\"), chapters: chapterItems });\n    } catch (e) { return fail(e); }\n  }\n  function scrapeChapters(url) {\n    try {\n      var target = typeof url === \"string\" ? url : (url && (url.url || url.link) || \"\");\n      if (!target) throw new Error(\"Novel URL required\");\n      var d = doc(abs(target));\n      var items = links(d, function (u) {\n        return u.indexOf(abs(target).replace(/\\/$/, \"\") + \"/\") === 0 && /الفصل/i.test(decodeURIComponent(u));\n      });\n      return ok({ contentType: \"novel\", items: items, sourceUrl: abs(target) });\n    } catch (e) { return fail(e); }\n  }\n  function scrapePages(url) {\n    try {\n      var target = typeof url === \"string\" ? url : (url && (url.url || url.link) || \"\");\n      if (!target) throw new Error(\"Chapter URL required\");\n      var d = doc(abs(target));\n      var title = text(d.querySelector(\"h1\")) || text(d.querySelector(\"h2\"));\n      var body = d.querySelector(\"article\") || d.querySelector(\"main\") || d.body;\n      var paragraphs = body ? Array.prototype.map.call(body.querySelectorAll(\"p\"), text).filter(Boolean) : [];\n      var next = links(d, function (u) { return u.indexOf(abs(target).replace(/\\/$/, \"\").replace(/\\/[^/]+$/, \"\")) === 0 && /الفصل/i.test(decodeURIComponent(u)); });\n      return ok({ contentType: \"novel\", title: title, url: abs(target), content: paragraphs.join(\"\\n\\n\"), chapters: next });\n    } catch (e) { return fail(e); }\n  }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://cenele.com\";\n  var CATALOG = BASE + \"/cont/?m_orderby=trending\";\n  var HOME_SECTIONS = [\n    { id: \"trending\", label: \"الشائع (الافتراضي)\", options: { section: \"trending\" } },\n    { id: \"latest\", label: \"الأحدث\", options: { section: \"latest\" } },\n    { id: \"views\", label: \"الأكثر مشاهدة\", options: { section: \"views\" } },\n    { id: \"rating\", label: \"التقييم\", options: { section: \"rating\" } },\n    { id: \"gems\", label: \"الأكثر تعزيزًا\", options: { section: \"gems\" } },\n    { id: \"alphabet\", label: \"A-Z\", options: { section: \"alphabet\" } },\n    { id: \"genre_action\", label: \"أكشن (تصنيف)\", options: { section: \"genre_action\" } }\n  ];\n  function getHomeSections() { return HOME_SECTIONS; }\n  function homeUrl(options) {\n    var section = options && options.section;\n    if (section === \"genre_action\") return BASE + \"/cont-genre/%d8%a3%d9%83%d8%b4%d9%86/\";\n    if (section === \"latest\" || section === \"views\" || section === \"rating\" || section === \"gems\" || section === \"alphabet\" || section === \"trending\")\n      return BASE + \"/cont/?m_orderby=\" + encodeURIComponent(section);\n    return CATALOG;\n  }\n  function ok(data) { return { success: true, data: data }; }\n  function fail(error) { return { success: false, error: String(error || \"Unknown error\") }; }\n  function abs(href, base) { try { return new URL(href, base || BASE).href; } catch (_) { return \"\"; } }\n  function get(url) {\n    var raw = window.HikariBridge.nativeHttpGet(url, JSON.stringify({ \"User-Agent\": \"Mozilla/5.0\" }));\n    if (typeof raw !== \"string\") raw = String(raw || \"\");\n    return raw;\n  }\n  function doc(url) { return new DOMParser().parseFromString(get(url), \"text/html\"); }\n  function text(el) { return el ? (el.textContent || \"\").replace(/\\s+/g, \" \").trim() : \"\"; }\n  function links(d, predicate) {\n    var out = [], seen = {};\n    Array.prototype.forEach.call(d.querySelectorAll(\"a[href]\"), function (a) {\n      var url = abs(a.getAttribute(\"href\"));\n      if (!url || !predicate(url, a)) return;\n      if (!seen[url]) { seen[url] = true; out.push({ title: text(a), url: url }); }\n    });\n    return out;\n  }\n  function novelLinks(d) {\n    return links(d, function (url) {\n      return /^https:\\/\\/cenele\\.com\\/cont\\/[^/]+\\/?(?:[?#].*)?$/.test(url);\n    });\n  }\n  function scrapeHome(options) {\n    try {\n      var url = homeUrl(options || {});\n      var d = doc(url);\n      return ok({ contentType: \"novel\", items: novelLinks(d), sourceUrl: url });\n    } catch (e) { return fail(e); }\n  }\n  function scrapeSearch(query) {\n    try {\n      var q = typeof query === \"string\" ? query : (query && (query.query || query.keyword || query.search) || \"\");\n      var url = BASE + \"/?s=\" + encodeURIComponent(q);\n      var d = doc(url);\n      return ok({ contentType: \"novel\", items: novelLinks(d), sourceUrl: url });\n    } catch (e) { return fail(e); }\n  }\n  function scrapeDetails(url) {\n    try {\n      var target = typeof url === \"string\" ? url : (url && (url.url || url.link) || \"\");\n      if (!target) throw new Error(\"Novel URL required\");\n      var d = doc(abs(target));\n      var h = d.querySelector(\"h1\");\n      var title = text(h);\n      var chapterItems = links(d, function (u) {\n        return u.indexOf(abs(target).replace(/\\/$/, \"\") + \"/\") === 0 && /الفصل/i.test(decodeURIComponent(u));\n      });\n      var paragraphs = Array.prototype.map.call(d.querySelectorAll(\"p\"), text).filter(Boolean);\n      return ok({ contentType: \"novel\", title: title, url: abs(target), description: paragraphs.join(\"\\n\"), chapters: chapterItems });\n    } catch (e) { return fail(e); }\n  }\n  function scrapeChapters(url) {\n    try {\n      var target = typeof url === \"string\" ? url : (url && (url.url || url.link) || \"\");\n      if (!target) throw new Error(\"Novel URL required\");\n      var d = doc(abs(target));\n      var items = links(d, function (u) {\n        return u.indexOf(abs(target).replace(/\\/$/, \"\") + \"/\") === 0 && /الفصل/i.test(decodeURIComponent(u));\n      });\n      return ok({ contentType: \"novel\", items: items, sourceUrl: abs(target) });\n    } catch (e) { return fail(e); }\n  }\n  function scrapePages(url) {\n    try {\n      var target = typeof url === \"string\" ? url : (url && (url.url || url.link) || \"\");\n      if (!target) throw new Error(\"Chapter URL required\");\n      var d = doc(abs(target));\n      var title = text(d.querySelector(\"h1\")) || text(d.querySelector(\"h2\"));\n      var body = d.querySelector(\"article\") || d.querySelector(\"main\") || d.body;\n      var paragraphs = body ? Array.prototype.map.call(body.querySelectorAll(\"p\"), text).filter(Boolean) : [];\n      var next = links(d, function (u) { return u.indexOf(abs(target).replace(/\\/$/, \"\").replace(/\\/[^/]+$/, \"\")) === 0 && /الفصل/i.test(decodeURIComponent(u)); });\n      return ok({ contentType: \"novel\", title: title, url: abs(target), content: paragraphs.join(\"\\n\\n\"), chapters: next });\n    } catch (e) { return fail(e); }\n  }\n  return { getHomeSections: getHomeSections, scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "trending",
+      "label": "الشائع (الافتراضي)",
+      "options": {
+        "section": "trending"
+      }
+    },
+    {
+      "id": "latest",
+      "label": "الأحدث",
+      "options": {
+        "section": "latest"
+      }
+    },
+    {
+      "id": "views",
+      "label": "الأكثر مشاهدة",
+      "options": {
+        "section": "views"
+      }
+    },
+    {
+      "id": "rating",
+      "label": "التقييم",
+      "options": {
+        "section": "rating"
+      }
+    },
+    {
+      "id": "gems",
+      "label": "الأكثر تعزيزًا",
+      "options": {
+        "section": "gems"
+      }
+    },
+    {
+      "id": "alphabet",
+      "label": "A-Z",
+      "options": {
+        "section": "alphabet"
+      }
+    },
+    {
+      "id": "genre_action",
+      "label": "أكشن (تصنيف)",
+      "options": {
+        "section": "genre_action"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "الشائع (الافتراضي)",
+      "query": "{\"section\":\"trending\"}"
+    },
+    {
+      "title": "الأحدث",
+      "query": "{\"section\":\"latest\"}"
+    },
+    {
+      "title": "الأكثر مشاهدة",
+      "query": "{\"section\":\"views\"}"
+    },
+    {
+      "title": "التقييم",
+      "query": "{\"section\":\"rating\"}"
+    },
+    {
+      "title": "الأكثر تعزيزًا",
+      "query": "{\"section\":\"gems\"}"
+    },
+    {
+      "title": "A-Z",
+      "query": "{\"section\":\"alphabet\"}"
+    },
+    {
+      "title": "أكشن (تصنيف)",
+      "query": "{\"section\":\"genre_action\"}"
+    }
+  ]
 }

@@ -6,5 +6,141 @@
     "baseUrl": "https://daoscans.com",
     "checkUrl": "https://daoscans.com/manga?sort=updated"
   },
-  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://daoscans.com\";\n  var HEADERS = JSON.stringify({ \"Accept\": \"text/html,application/json\" });\n\n  function ok(data) { return { success: true, data: data }; }\n  function fail(error) { return { success: false, error: String(error || \"Request failed\") }; }\n  function clean(s) { return (s || \"\").replace(/\\s+/g, \" \").trim(); }\n  function absolute(url, base) {\n    try { return new URL(url, base || BASE).href; } catch (_) { return url || \"\"; }\n  }\n  function text(el) { return el ? clean(el.textContent) : \"\"; }\n  function getHtml(url) {\n    return Promise.resolve(window.HikariBridge.nativeHttpGet(url, HEADERS)).then(function (res) {\n      if (typeof res === \"string\") return res;\n      if (res && typeof res.body === \"string\") return res.body;\n      if (res && typeof res.data === \"string\") return res.data;\n      if (res && typeof res.responseText === \"string\") return res.responseText;\n      throw new Error(\"Unexpected nativeHttpGet response\");\n    });\n  }\n  function doc(html) { return new DOMParser().parseFromString(html, \"text/html\"); }\n  function unique(items) {\n    var seen = Object.create(null);\n    return items.filter(function (x) { if (!x || seen[x]) return false; seen[x] = true; return true; });\n  }\n  function cards(d) {\n    var out = [];\n    d.querySelectorAll('a[href^=\"/manga/\"]').forEach(function (a) {\n      var href = a.getAttribute(\"href\") || \"\";\n      if (/\\/chapter\\//.test(href) || /\\?tab=/.test(href)) return;\n      var img = a.querySelector(\"img\");\n      var title = text(a.querySelector(\"h2, h3, h4\")) || (img && (img.getAttribute(\"alt\") || \"\").replace(/^غلاف\\s*/, \"\")) || text(a);\n      if (!title) return;\n      out.push({ title: title, url: absolute(href), cover: img ? absolute(img.getAttribute(\"src\") || img.getAttribute(\"data-src\")) : \"\", label: text(a) });\n    });\n    var seen = Object.create(null);\n    return out.filter(function (item) { if (seen[item.url]) return false; seen[item.url] = true; return true; });\n  }\n  function scrapeHome() {\n    return getHtml(BASE + \"/\").then(function (html) {\n      var d = doc(html);\n      return ok({ contentType: \"comic\", items: cards(d), url: BASE + \"/\" });\n    }).catch(function (e) { return fail(e); });\n  }\n  function scrapeSearch(query) {\n    var q = typeof query === \"string\" ? query : (query && (query.query || query.keyword || query.title)) || \"\";\n    return getHtml(BASE + \"/search?q=\" + encodeURIComponent(q)).then(function (html) {\n      var d = doc(html);\n      return ok({ contentType: \"comic\", query: q, items: cards(d), url: BASE + \"/search?q=\" + encodeURIComponent(q) });\n    }).catch(function (e) { return fail(e); });\n  }\n  function scrapeDetails(url) {\n    var target = absolute(typeof url === \"string\" ? url : (url && (url.url || url.mangaUrl || url.id)) || \"\");\n    return getHtml(target).then(function (html) {\n      var d = doc(html), h = d.querySelector(\"main h1\") || d.querySelector(\"h1\");\n      var cover = d.querySelector('main img[alt^=\"غلاف\"], img[alt^=\"غلاف\"]');\n      var chapterLinks = [];\n      d.querySelectorAll('a[href*=\"/chapter/\"]').forEach(function (a) {\n        chapterLinks.push({ title: text(a), url: absolute(a.getAttribute(\"href\"), target) });\n      });\n      var description = d.querySelector('meta[name=\"description\"]');\n      return ok({ contentType: \"comic\", title: text(h) || (d.title ? clean(d.title.textContent).replace(/\\s*\\|\\s*DAO SCANS$/, \"\") : \"\"), url: target, cover: cover ? absolute(cover.getAttribute(\"src\"), target) : \"\", description: description ? description.getAttribute(\"content\") : \"\", chapters: chapterLinks });\n    }).catch(function (e) { return fail(e); });\n  }\n  function scrapeChapters(url) {\n    return scrapeDetails(url).then(function (r) {\n      if (!r.success) return r;\n      return ok({ contentType: \"comic\", title: r.data.title, chapters: r.data.chapters });\n    });\n  }\n  function scrapePages(url) {\n    var target = absolute(typeof url === \"string\" ? url : (url && (url.url || url.chapterUrl || url.id)) || \"\");\n    return getHtml(target).then(function (html) {\n      var d = doc(html), title = d.querySelector(\"h1\") || d.querySelector(\"title\");\n      var pages = [];\n      d.querySelectorAll('link[rel=\"preload\"][as=\"image\"][href], main img[src], img[data-src]').forEach(function (el) {\n        var src = el.getAttribute(\"href\") || el.getAttribute(\"src\") || el.getAttribute(\"data-src\") || \"\";\n        if (src && (/\\/api\\/chapter-pages\\//.test(src) || /\\/chapters\\//.test(src))) pages.push(absolute(src, target));\n      });\n      pages = unique(pages);\n      return ok({ contentType: \"comic\", chapterTitle: text(title) || \"\", url: target, pages: pages });\n    }).catch(function (e) { return fail(e); });\n  }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://daoscans.com\";\n  var HEADERS = JSON.stringify({ \"Accept\": \"text/html,application/json\" });\n\n  function ok(data) { return { success: true, data: data }; }\n  function fail(error) { return { success: false, error: String(error || \"Request failed\") }; }\n  function clean(s) { return (s || \"\").replace(/\\s+/g, \" \").trim(); }\n  function absolute(url, base) {\n    try { return new URL(url, base || BASE).href; } catch (_) { return url || \"\"; }\n  }\n  function text(el) { return el ? clean(el.textContent) : \"\"; }\n  function getHtml(url) {\n    return Promise.resolve(window.HikariBridge.nativeHttpGet(url, HEADERS)).then(function (res) {\n      if (typeof res === \"string\") return res;\n      if (res && typeof res.body === \"string\") return res.body;\n      if (res && typeof res.data === \"string\") return res.data;\n      if (res && typeof res.responseText === \"string\") return res.responseText;\n      throw new Error(\"Unexpected nativeHttpGet response\");\n    });\n  }\n  function doc(html) { return new DOMParser().parseFromString(html, \"text/html\"); }\n  function unique(items) {\n    var seen = Object.create(null);\n    return items.filter(function (x) { if (!x || seen[x]) return false; seen[x] = true; return true; });\n  }\n  function cards(d) {\n    var out = [];\n    d.querySelectorAll('a[href^=\"/manga/\"]').forEach(function (a) {\n      var href = a.getAttribute(\"href\") || \"\";\n      if (/\\/chapter\\//.test(href) || /\\?tab=/.test(href)) return;\n      var img = a.querySelector(\"img\");\n      var title = text(a.querySelector(\"h2, h3, h4\")) || (img && (img.getAttribute(\"alt\") || \"\").replace(/^غلاف\\s*/, \"\")) || text(a);\n      if (!title) return;\n      out.push({ title: title, url: absolute(href), cover: img ? absolute(img.getAttribute(\"src\") || img.getAttribute(\"data-src\")) : \"\", label: text(a) });\n    });\n    var seen = Object.create(null);\n    return out.filter(function (item) { if (seen[item.url]) return false; seen[item.url] = true; return true; });\n  }\n  var HOME_SECTIONS = [\n    { id: \"updated\", label: \"آخر التحديثات\", options: { section: \"updated\" } },\n    { id: \"newest\", label: \"الأحدث\", options: { section: \"newest\" } },\n    { id: \"oldest\", label: \"الأقدم\", options: { section: \"oldest\" } },\n    { id: \"views\", label: \"الأكثر مشاهدة\", options: { section: \"views\" } },\n    { id: \"title\", label: \"أبجدياً\", options: { section: \"title\" } },\n    { id: \"ongoing\", label: \"مستمرة\", options: { section: \"ongoing\" } },\n    { id: \"completed\", label: \"مكتملة\", options: { section: \"completed\" } },\n    { id: \"hiatus\", label: \"متوقفة مؤقتاً\", options: { section: \"hiatus\" } },\n    { id: \"manhwa\", label: \"مانهوا كورية\", options: { section: \"manhwa\" } },\n    { id: \"manga\", label: \"مانجا يابانية\", options: { section: \"manga\" } },\n    { id: \"manhua\", label: \"مانها صينية\", options: { section: \"manhua\" } },\n    { id: \"webtoon\", label: \"ويب تون إنجليزية\", options: { section: \"webtoon\" } }\n  ];\n  function getHomeSections() { return HOME_SECTIONS; }\n  function scrapeHome(options) {\n    options = options && typeof options === \"object\" ? options : {};\n    var section = String(options.section || \"\");\n    var page = parseInt(options.page, 10);\n    var url = BASE + \"/\";\n    if (section) {\n      var params = new URLSearchParams();\n      if ([\"updated\", \"newest\", \"oldest\", \"views\", \"title\"].indexOf(section) !== -1) params.set(\"sort\", section);\n      else if ([\"ongoing\", \"completed\", \"hiatus\"].indexOf(section) !== -1) params.set(\"status\", section);\n      else if ([\"manhwa\", \"manga\", \"manhua\", \"webtoon\"].indexOf(section) !== -1) params.set(\"kind\", section);\n      else return Promise.resolve(fail(\"Unknown home section: \" + section));\n      if (page > 1) params.set(\"page\", String(page));\n      url = BASE + \"/manga?\" + params.toString();\n    } else if (page > 1) {\n      url = BASE + \"/?page=\" + page + \"#latest-releases\";\n    }\n    return getHtml(url).then(function (html) {\n      var d = doc(html);\n      return ok({ contentType: \"comic\", items: cards(d), url: url });\n    }).catch(function (e) { return fail(e); });\n  }\n  function scrapeSearch(query) {\n    var q = typeof query === \"string\" ? query : (query && (query.query || query.keyword || query.title)) || \"\";\n    return getHtml(BASE + \"/search?q=\" + encodeURIComponent(q)).then(function (html) {\n      var d = doc(html);\n      return ok({ contentType: \"comic\", query: q, items: cards(d), url: BASE + \"/search?q=\" + encodeURIComponent(q) });\n    }).catch(function (e) { return fail(e); });\n  }\n  function scrapeDetails(url) {\n    var target = absolute(typeof url === \"string\" ? url : (url && (url.url || url.mangaUrl || url.id)) || \"\");\n    return getHtml(target).then(function (html) {\n      var d = doc(html), h = d.querySelector(\"main h1\") || d.querySelector(\"h1\");\n      var cover = d.querySelector('main img[alt^=\"غلاف\"], img[alt^=\"غلاف\"]');\n      var chapterLinks = [];\n      d.querySelectorAll('a[href*=\"/chapter/\"]').forEach(function (a) {\n        chapterLinks.push({ title: text(a), url: absolute(a.getAttribute(\"href\"), target) });\n      });\n      var description = d.querySelector('meta[name=\"description\"]');\n      return ok({ contentType: \"comic\", title: text(h) || (d.title ? clean(d.title.textContent).replace(/\\s*\\|\\s*DAO SCANS$/, \"\") : \"\"), url: target, cover: cover ? absolute(cover.getAttribute(\"src\"), target) : \"\", description: description ? description.getAttribute(\"content\") : \"\", chapters: chapterLinks });\n    }).catch(function (e) { return fail(e); });\n  }\n  function scrapeChapters(url) {\n    return scrapeDetails(url).then(function (r) {\n      if (!r.success) return r;\n      return ok({ contentType: \"comic\", title: r.data.title, chapters: r.data.chapters });\n    });\n  }\n  function scrapePages(url) {\n    var target = absolute(typeof url === \"string\" ? url : (url && (url.url || url.chapterUrl || url.id)) || \"\");\n    return getHtml(target).then(function (html) {\n      var d = doc(html), title = d.querySelector(\"h1\") || d.querySelector(\"title\");\n      var pages = [];\n      d.querySelectorAll('link[rel=\"preload\"][as=\"image\"][href], main img[src], img[data-src]').forEach(function (el) {\n        var src = el.getAttribute(\"href\") || el.getAttribute(\"src\") || el.getAttribute(\"data-src\") || \"\";\n        if (src && (/\\/api\\/chapter-pages\\//.test(src) || /\\/chapters\\//.test(src))) pages.push(absolute(src, target));\n      });\n      pages = unique(pages);\n      return ok({ contentType: \"comic\", chapterTitle: text(title) || \"\", url: target, pages: pages });\n    }).catch(function (e) { return fail(e); });\n  }\n  return { scrapeHome: scrapeHome, getHomeSections: getHomeSections, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "updated",
+      "label": "آخر التحديثات",
+      "options": {
+        "section": "updated"
+      }
+    },
+    {
+      "id": "newest",
+      "label": "الأحدث",
+      "options": {
+        "section": "newest"
+      }
+    },
+    {
+      "id": "oldest",
+      "label": "الأقدم",
+      "options": {
+        "section": "oldest"
+      }
+    },
+    {
+      "id": "views",
+      "label": "الأكثر مشاهدة",
+      "options": {
+        "section": "views"
+      }
+    },
+    {
+      "id": "title",
+      "label": "أبجدياً",
+      "options": {
+        "section": "title"
+      }
+    },
+    {
+      "id": "ongoing",
+      "label": "مستمرة",
+      "options": {
+        "section": "ongoing"
+      }
+    },
+    {
+      "id": "completed",
+      "label": "مكتملة",
+      "options": {
+        "section": "completed"
+      }
+    },
+    {
+      "id": "hiatus",
+      "label": "متوقفة مؤقتاً",
+      "options": {
+        "section": "hiatus"
+      }
+    },
+    {
+      "id": "manhwa",
+      "label": "مانهوا كورية",
+      "options": {
+        "section": "manhwa"
+      }
+    },
+    {
+      "id": "manga",
+      "label": "مانجا يابانية",
+      "options": {
+        "section": "manga"
+      }
+    },
+    {
+      "id": "manhua",
+      "label": "مانها صينية",
+      "options": {
+        "section": "manhua"
+      }
+    },
+    {
+      "id": "webtoon",
+      "label": "ويب تون إنجليزية",
+      "options": {
+        "section": "webtoon"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "آخر التحديثات",
+      "query": "{\"section\":\"updated\"}"
+    },
+    {
+      "title": "الأحدث",
+      "query": "{\"section\":\"newest\"}"
+    },
+    {
+      "title": "الأقدم",
+      "query": "{\"section\":\"oldest\"}"
+    },
+    {
+      "title": "الأكثر مشاهدة",
+      "query": "{\"section\":\"views\"}"
+    },
+    {
+      "title": "أبجدياً",
+      "query": "{\"section\":\"title\"}"
+    },
+    {
+      "title": "مستمرة",
+      "query": "{\"section\":\"ongoing\"}"
+    },
+    {
+      "title": "مكتملة",
+      "query": "{\"section\":\"completed\"}"
+    },
+    {
+      "title": "متوقفة مؤقتاً",
+      "query": "{\"section\":\"hiatus\"}"
+    },
+    {
+      "title": "مانهوا كورية",
+      "query": "{\"section\":\"manhwa\"}"
+    },
+    {
+      "title": "مانجا يابانية",
+      "query": "{\"section\":\"manga\"}"
+    },
+    {
+      "title": "مانها صينية",
+      "query": "{\"section\":\"manhua\"}"
+    },
+    {
+      "title": "ويب تون إنجليزية",
+      "query": "{\"section\":\"webtoon\"}"
+    }
+  ]
 }

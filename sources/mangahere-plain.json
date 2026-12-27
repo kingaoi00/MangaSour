@@ -6,5 +6,141 @@
     "baseUrl": "https://www.mangahere.cc",
     "checkUrl": "https://www.mangahere.cc"
   },
-  "js_scrape": "var Scraper = (function () {\n  var base = \"https://www.mangahere.cc\";\n  var headers = JSON.stringify({ \"User-Agent\": \"Mozilla/5.0\" });\n\n  function text(el) { return el ? (el.textContent || \"\").replace(/\\s+/g, \" \").trim() : \"\"; }\n  function abs(url, docUrl) { try { return new URL(url, docUrl || base).href; } catch (_) { return url || \"\"; } }\n  function doc(html) { return new DOMParser().parseFromString(html, \"text/html\"); }\n  function get(url) {\n    return window.HikariBridge.nativeHttpGet(url, headers).then(function (r) {\n      if (typeof r === \"string\") return r;\n      if (r && typeof r.body === \"string\") return r.body;\n      if (r && typeof r.data === \"string\") return r.data;\n      throw new Error(\"تعذر قراءة استجابة HTML العامة\");\n    });\n  }\n  function result(promise) {\n    return promise.then(function (data) { return { success: true, data: data }; })\n      .catch(function (e) { return { success: false, error: String(e && e.message || e) }; });\n  }\n  function cards(d, url) {\n    var out = [], seen = {};\n    Array.prototype.forEach.call(d.querySelectorAll('a[href*=\"/manga/\"]'), function (a) {\n      var href = abs(a.getAttribute(\"href\"), url);\n      if (!/\\/manga\\/[^/]+\\/$/.test(new URL(href).pathname) || seen[href]) return;\n      var title = text(a) || a.getAttribute(\"title\") || \"\";\n      if (!title) return;\n      seen[href] = true;\n      out.push({ title: title, url: href, cover: \"\" });\n    });\n    return out;\n  }\n  function parseChapterLinks(d, url) {\n    var out = [], seen = {};\n    Array.prototype.forEach.call(d.querySelectorAll('a[href*=\"/manga/\"][href*=\"/c\"][href$=\"/1.html\"]'), function (a) {\n      var href = abs(a.getAttribute(\"href\"), url);\n      if (seen[href]) return;\n      seen[href] = true;\n      out.push({ title: text(a) || a.getAttribute(\"title\") || \"\", url: href });\n    });\n    return out;\n  }\n  function scrapeHome() {\n    return result(get(base + \"/\").then(function (html) {\n      var d = doc(html);\n      return { contentType: \"image\", items: cards(d, base) };\n    }));\n  }\n  function scrapeSearch(query) {\n    var q = typeof query === \"string\" ? query : (query && (query.query || query.keyword || query.title)) || \"\";\n    return result(get(base + \"/search?title=\" + encodeURIComponent(q)).then(function (html) {\n      var d = doc(html);\n      return { contentType: \"image\", items: cards(d, base + \"/search?title=\" + encodeURIComponent(q)) };\n    }));\n  }\n  function scrapeDetails(url) {\n    return result(get(abs(url)).then(function (html) {\n      var d = doc(html), canonical = d.querySelector('link[rel=\"canonical\"]');\n      var h = d.querySelector(\"h1\") || d.querySelector(\".detail-info-title\") || d.querySelector(\"title\");\n      var ch = parseChapterLinks(d, abs(url));\n      return { contentType: \"image\", title: text(h).replace(/\\s+-\\s+Read.*$/, \"\"), url: canonical ? abs(canonical.href) : abs(url), description: text(d.querySelector('meta[name=\"description\"]')) || (d.querySelector('meta[name=\"description\"]') || {}).content || \"\", chapters: ch };\n    }));\n  }\n  function scrapeChapters(url) {\n    return result(get(abs(url)).then(function (html) {\n      var d = doc(html);\n      return { contentType: \"image\", chapters: parseChapterLinks(d, abs(url)) };\n    }));\n  }\n  function scrapePages(url) {\n    return result(get(abs(url)).then(function (html) {\n      var d = doc(html), images = [];\n      Array.prototype.forEach.call(d.querySelectorAll(\"img.reader-main-img\"), function (img) {\n        var src = img.getAttribute(\"src\") || \"\";\n        if (src && !/loading\\.gif(?:$|\\?)/i.test(src)) images.push(abs(src, abs(url)));\n      });\n      var pageLinks = [];\n      Array.prototype.forEach.call(d.querySelectorAll('a[data-page][href]'), function (a) {\n        pageLinks.push({ page: text(a), url: abs(a.getAttribute(\"href\"), abs(url)) });\n      });\n      return { contentType: \"image\", pages: images, pageLinks: pageLinks };\n    }));\n  }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+  "js_scrape": "var Scraper = (function () {\n  var base = \"https://www.mangahere.cc\";\n  var headers = JSON.stringify({ \"User-Agent\": \"Mozilla/5.0\" });\n\n  function text(el) { return el ? (el.textContent || \"\").replace(/\\s+/g, \" \").trim() : \"\"; }\n  function abs(url, docUrl) { try { return new URL(url, docUrl || base).href; } catch (_) { return url || \"\"; } }\n  function doc(html) { return new DOMParser().parseFromString(html, \"text/html\"); }\n  function get(url) {\n    return window.HikariBridge.nativeHttpGet(url, headers).then(function (r) {\n      if (typeof r === \"string\") return r;\n      if (r && typeof r.body === \"string\") return r.body;\n      if (r && typeof r.data === \"string\") return r.data;\n      throw new Error(\"تعذر قراءة استجابة HTML العامة\");\n    });\n  }\n  function result(promise) {\n    return promise.then(function (data) { return { success: true, data: data }; })\n      .catch(function (e) { return { success: false, error: String(e && e.message || e) }; });\n  }\n  function cards(d, url) {\n    var out = [], seen = {};\n    Array.prototype.forEach.call(d.querySelectorAll('a[href*=\"/manga/\"]'), function (a) {\n      var href = abs(a.getAttribute(\"href\"), url);\n      if (!/\\/manga\\/[^/]+\\/$/.test(new URL(href).pathname) || seen[href]) return;\n      var title = text(a) || a.getAttribute(\"title\") || \"\";\n      if (!title) return;\n      seen[href] = true;\n      out.push({ title: title, url: href, cover: \"\" });\n    });\n    return out;\n  }\n  function parseChapterLinks(d, url) {\n    var out = [], seen = {};\n    Array.prototype.forEach.call(d.querySelectorAll('a[href*=\"/manga/\"][href*=\"/c\"][href$=\"/1.html\"]'), function (a) {\n      var href = abs(a.getAttribute(\"href\"), url);\n      if (seen[href]) return;\n      seen[href] = true;\n      out.push({ title: text(a) || a.getAttribute(\"title\") || \"\", url: href });\n    });\n    return out;\n  }\n  var homeSections = [\n    { id: \"home\", label: \"الرئيسية\", options: { section: \"home\" } },\n    { id: \"latest\", label: \"أحدث التحديثات\", options: { section: \"latest\" } },\n    { id: \"ranking\", label: \"الأكثر شعبية / الترتيب\", options: { section: \"ranking\" } },\n    { id: \"genre_adventure\", label: \"Adventure\", options: { section: \"genre_adventure\" } },\n    { id: \"genre_comedy\", label: \"Comedy\", options: { section: \"genre_comedy\" } },\n    { id: \"genre_fantasy\", label: \"Fantasy\", options: { section: \"genre_fantasy\" } },\n    { id: \"genre_romance\", label: \"Romance\", options: { section: \"genre_romance\" } },\n    { id: \"genre_action\", label: \"Action\", options: { section: \"genre_action\" } },\n    { id: \"genre_shounen\", label: \"Shounen\", options: { section: \"genre_shounen\" } },\n    { id: \"genre_school_life\", label: \"School Life\", options: { section: \"genre_school_life\" } },\n    { id: \"genre_seinen\", label: \"Seinen\", options: { section: \"genre_seinen\" } },\n    { id: \"genre_slice_of_life\", label: \"Slice of Life\", options: { section: \"genre_slice_of_life\" } }\n  ];\n  var sectionPaths = {\n    home: \"/\", latest: \"/latest/\", ranking: \"/ranking/\",\n    genre_adventure: \"/directory/adventure/\", genre_comedy: \"/directory/comedy/\",\n    genre_fantasy: \"/directory/fantasy/\", genre_romance: \"/directory/romance/\",\n    genre_action: \"/directory/action/\", genre_shounen: \"/directory/shounen/\",\n    genre_school_life: \"/directory/school-life/\", genre_seinen: \"/directory/seinen/\",\n    genre_slice_of_life: \"/directory/slice-of-life/\"\n  };\n  function getHomeSections() { return homeSections; }\n  function scrapeHome(options) {\n    options = options || {};\n    var section = options.section || \"home\", path = sectionPaths[section];\n    if (!path) return result(Promise.reject(new Error(\"قسم الصفحة الرئيسية غير معروف\")));\n    var page = Number(options.page || 1);\n    if (!isFinite(page) || page < 1 || Math.floor(page) !== page) return result(Promise.reject(new Error(\"رقم الصفحة غير صالح\")));\n    // The observed main-domain listings expose no verified pagination parameter; page 1 is supported only.\n    if (page !== 1) return result(Promise.reject(new Error(\"لم يتم التحقق من معلمة ترقيم الصفحات لهذا القسم\")));\n    var url = base + path;\n    return result(get(url).then(function (html) {\n      var d = doc(html);\n      return { contentType: \"image\", items: cards(d, url) };\n    }));\n  }\n  function scrapeSearch(query) {\n    var q = typeof query === \"string\" ? query : (query && (query.query || query.keyword || query.title)) || \"\";\n    return result(get(base + \"/search?title=\" + encodeURIComponent(q)).then(function (html) {\n      var d = doc(html);\n      return { contentType: \"image\", items: cards(d, base + \"/search?title=\" + encodeURIComponent(q)) };\n    }));\n  }\n  function scrapeDetails(url) {\n    return result(get(abs(url)).then(function (html) {\n      var d = doc(html), canonical = d.querySelector('link[rel=\"canonical\"]');\n      var h = d.querySelector(\"h1\") || d.querySelector(\".detail-info-title\") || d.querySelector(\"title\");\n      var ch = parseChapterLinks(d, abs(url));\n      return { contentType: \"image\", title: text(h).replace(/\\s+-\\s+Read.*$/, \"\"), url: canonical ? abs(canonical.href) : abs(url), description: text(d.querySelector('meta[name=\"description\"]')) || (d.querySelector('meta[name=\"description\"]') || {}).content || \"\", chapters: ch };\n    }));\n  }\n  function scrapeChapters(url) {\n    return result(get(abs(url)).then(function (html) {\n      var d = doc(html);\n      return { contentType: \"image\", chapters: parseChapterLinks(d, abs(url)) };\n    }));\n  }\n  function scrapePages(url) {\n    return result(get(abs(url)).then(function (html) {\n      var d = doc(html), images = [];\n      Array.prototype.forEach.call(d.querySelectorAll(\"img.reader-main-img\"), function (img) {\n        var src = img.getAttribute(\"src\") || \"\";\n        if (src && !/loading\\.gif(?:$|\\?)/i.test(src)) images.push(abs(src, abs(url)));\n      });\n      var pageLinks = [];\n      Array.prototype.forEach.call(d.querySelectorAll('a[data-page][href]'), function (a) {\n        pageLinks.push({ page: text(a), url: abs(a.getAttribute(\"href\"), abs(url)) });\n      });\n      return { contentType: \"image\", pages: images, pageLinks: pageLinks };\n    }));\n  }\n  return { scrapeHome: scrapeHome, getHomeSections: getHomeSections, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "home",
+      "label": "الرئيسية",
+      "options": {
+        "section": "home"
+      }
+    },
+    {
+      "id": "latest",
+      "label": "أحدث التحديثات",
+      "options": {
+        "section": "latest"
+      }
+    },
+    {
+      "id": "ranking",
+      "label": "الأكثر شعبية / الترتيب",
+      "options": {
+        "section": "ranking"
+      }
+    },
+    {
+      "id": "genre_adventure",
+      "label": "Adventure",
+      "options": {
+        "section": "genre_adventure"
+      }
+    },
+    {
+      "id": "genre_comedy",
+      "label": "Comedy",
+      "options": {
+        "section": "genre_comedy"
+      }
+    },
+    {
+      "id": "genre_fantasy",
+      "label": "Fantasy",
+      "options": {
+        "section": "genre_fantasy"
+      }
+    },
+    {
+      "id": "genre_romance",
+      "label": "Romance",
+      "options": {
+        "section": "genre_romance"
+      }
+    },
+    {
+      "id": "genre_action",
+      "label": "Action",
+      "options": {
+        "section": "genre_action"
+      }
+    },
+    {
+      "id": "genre_shounen",
+      "label": "Shounen",
+      "options": {
+        "section": "genre_shounen"
+      }
+    },
+    {
+      "id": "genre_school_life",
+      "label": "School Life",
+      "options": {
+        "section": "genre_school_life"
+      }
+    },
+    {
+      "id": "genre_seinen",
+      "label": "Seinen",
+      "options": {
+        "section": "genre_seinen"
+      }
+    },
+    {
+      "id": "genre_slice_of_life",
+      "label": "Slice of Life",
+      "options": {
+        "section": "genre_slice_of_life"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "الرئيسية",
+      "query": "{\"section\":\"home\"}"
+    },
+    {
+      "title": "أحدث التحديثات",
+      "query": "{\"section\":\"latest\"}"
+    },
+    {
+      "title": "الأكثر شعبية / الترتيب",
+      "query": "{\"section\":\"ranking\"}"
+    },
+    {
+      "title": "Adventure",
+      "query": "{\"section\":\"genre_adventure\"}"
+    },
+    {
+      "title": "Comedy",
+      "query": "{\"section\":\"genre_comedy\"}"
+    },
+    {
+      "title": "Fantasy",
+      "query": "{\"section\":\"genre_fantasy\"}"
+    },
+    {
+      "title": "Romance",
+      "query": "{\"section\":\"genre_romance\"}"
+    },
+    {
+      "title": "Action",
+      "query": "{\"section\":\"genre_action\"}"
+    },
+    {
+      "title": "Shounen",
+      "query": "{\"section\":\"genre_shounen\"}"
+    },
+    {
+      "title": "School Life",
+      "query": "{\"section\":\"genre_school_life\"}"
+    },
+    {
+      "title": "Seinen",
+      "query": "{\"section\":\"genre_seinen\"}"
+    },
+    {
+      "title": "Slice of Life",
+      "query": "{\"section\":\"genre_slice_of_life\"}"
+    }
+  ]
 }

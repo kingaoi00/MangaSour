@@ -6,6 +6,8 @@
     "baseUrl": "https://hijala.com",
     "checkUrl": "https://hijala.com/manga/"
   },
-  "status": "blocked",
-  "js_scrape": ""
+  "status": "no-adapter-in-archive",
+  "js_scrape": "",
+  "home_sections": [],
+  "tabs": []
 }

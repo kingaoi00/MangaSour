@@ -6,5 +6,614 @@
     "baseUrl": "https://novelping.com",
     "checkUrl": "https://novelping.com/sort/popular"
   },
-  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://novelping.com\";\n  var HEADERS = \"{}\";\n\n  function fail(message) { return { success: false, error: message }; }\n  function ok(data) { return { success: true, data: data }; }\n  function get(url) {\n    return window.HikariBridge.nativeHttpGet(url, HEADERS).then(function (response) {\n      var html = typeof response === \"string\" ? response : (response && (response.body || response.data || response.responseText));\n      if (typeof html !== \"string\") throw new Error(\"HTTP response did not contain HTML text\");\n      return new DOMParser().parseFromString(html, \"text/html\");\n    });\n  }\n  function text(node) { return node ? (node.textContent || \"\").replace(/\\s+/g, \" \").trim() : \"\"; }\n  function abs(href) { try { return new URL(href, BASE).href; } catch (_) { return \"\"; } }\n  function anchors(doc, predicate) {\n    return Array.prototype.slice.call(doc.querySelectorAll(\"a[href]\")).filter(function (a) { return predicate(abs(a.getAttribute(\"href\"))); });\n  }\n  function bookEntries(doc) {\n    var seen = {};\n    return anchors(doc, function (u) { return /^https:\\/\\/novelping\\.com\\/book\\/[^/]+\\/?$/.test(u); }).map(function (a) {\n      var url = abs(a.getAttribute(\"href\"));\n      if (seen[url]) return null;\n      seen[url] = true;\n      return { title: text(a), url: url, contentType: \"novel\" };\n    }).filter(function (x) { return x && x.title; });\n  }\n  function chapterEntries(doc) {\n    var seen = {};\n    return anchors(doc, function (u) { return /^https:\\/\\/novelping\\.com\\/book\\/[^/]+\\/chapter-[^/]+\\/?$/.test(u); }).map(function (a) {\n      var url = abs(a.getAttribute(\"href\"));\n      if (seen[url]) return null;\n      seen[url] = true;\n      return { title: text(a), url: url, contentType: \"novel\" };\n    }).filter(function (x) { return x && x.title; });\n  }\n  function scrapeHome() {\n    return get(BASE + \"/\").then(function (doc) { return ok(bookEntries(doc)); }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapeSearch(query) {\n    if (!query || !String(query).trim()) return fail(\"A non-empty search query is required\");\n    return fail(\"Search URL and form parameters were not independently verified from public page markup; no speculative search endpoint is used.\");\n  }\n  function scrapeDetails(url) {\n    if (!url) return fail(\"Novel detail URL is required\");\n    return get(abs(url)).then(function (doc) {\n      var title = text(doc.querySelector(\"h1\")) || text(doc.querySelector(\"title\"));\n      var chapters = chapterEntries(doc);\n      var result = { title: title, url: abs(url), contentType: \"novel\", chapters: chapters };\n      var read = anchors(doc, function (u) { return /^https:\\/\\/novelping\\.com\\/book\\/[^/]+\\/chapter-[^/]+\\/?$/.test(u); })[0];\n      if (read) result.readUrl = abs(read.getAttribute(\"href\"));\n      return ok(result);\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapeChapters(url) {\n    if (!url) return fail(\"Novel detail URL is required\");\n    return get(abs(url)).then(function (doc) {\n      var chapters = chapterEntries(doc);\n      if (!chapters.length) return fail(\"No public chapter links could be extracted from the fetched detail HTML\");\n      return ok(chapters);\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapePages(url) {\n    if (!url) return fail(\"Chapter URL is required\");\n    return get(abs(url)).then(function (doc) {\n      var title = text(doc.querySelector(\"h1\")) || text(doc.querySelector(\"title\"));\n      var body = doc.querySelector(\"article\") || doc.querySelector(\"main\");\n      if (!body) return fail(\"Could not identify a semantic article/main container for chapter text in fetched HTML\");\n      var content = text(body);\n      if (!content) return fail(\"Chapter text was empty\");\n      return ok({ url: abs(url), title: title, contentType: \"novel\", content: content });\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://novelping.com\";\n  var HEADERS = \"{}\";\n  var HOME_SECTIONS = [{\"id\":\"hot\",\"label\":\"Trending\",\"options\":{\"section\":\"hot\"}},{\"id\":\"updates\",\"label\":\"Latest updates\",\"options\":{\"section\":\"updates\"}},{\"id\":\"popular\",\"label\":\"Popular\",\"options\":{\"section\":\"popular\"}},{\"id\":\"complete\",\"label\":\"Completed\",\"options\":{\"section\":\"complete\"}},{\"id\":\"genre-action\",\"label\":\"Action\",\"options\":{\"section\":\"genre/action\"}},{\"id\":\"genre-adult\",\"label\":\"Adult\",\"options\":{\"section\":\"genre/adult\"}},{\"id\":\"genre-adventure\",\"label\":\"Adventure\",\"options\":{\"section\":\"genre/adventure\"}},{\"id\":\"genre-comedy\",\"label\":\"Comedy\",\"options\":{\"section\":\"genre/comedy\"}},{\"id\":\"genre-drama\",\"label\":\"Drama\",\"options\":{\"section\":\"genre/drama\"}},{\"id\":\"genre-eastern\",\"label\":\"Eastern\",\"options\":{\"section\":\"genre/eastern\"}},{\"id\":\"genre-ecchi\",\"label\":\"Ecchi\",\"options\":{\"section\":\"genre/ecchi\"}},{\"id\":\"genre-fan-fiction\",\"label\":\"Fan-fiction\",\"options\":{\"section\":\"genre/fan-fiction\"}},{\"id\":\"genre-fantasy\",\"label\":\"Fantasy\",\"options\":{\"section\":\"genre/fantasy\"}},{\"id\":\"genre-game\",\"label\":\"Game\",\"options\":{\"section\":\"genre/game\"}},{\"id\":\"genre-gender-bender\",\"label\":\"Gender bender\",\"options\":{\"section\":\"genre/gender-bender\"}},{\"id\":\"genre-general\",\"label\":\"General\",\"options\":{\"section\":\"genre/general\"}},{\"id\":\"genre-harem\",\"label\":\"Harem\",\"options\":{\"section\":\"genre/harem\"}},{\"id\":\"genre-historical\",\"label\":\"Historical\",\"options\":{\"section\":\"genre/historical\"}},{\"id\":\"genre-horror\",\"label\":\"Horror\",\"options\":{\"section\":\"genre/horror\"}},{\"id\":\"genre-isekai\",\"label\":\"Isekai\",\"options\":{\"section\":\"genre/isekai\"}},{\"id\":\"genre-josei\",\"label\":\"Josei\",\"options\":{\"section\":\"genre/josei\"}},{\"id\":\"genre-lgbt+\",\"label\":\"Lgbt+\",\"options\":{\"section\":\"genre/lgbt+\"}},{\"id\":\"genre-litrpg\",\"label\":\"Litrpg\",\"options\":{\"section\":\"genre/litrpg\"}},{\"id\":\"genre-magic\",\"label\":\"Magic\",\"options\":{\"section\":\"genre/magic\"}},{\"id\":\"genre-magical-realism\",\"label\":\"Magical realism\",\"options\":{\"section\":\"genre/magical-realism\"}},{\"id\":\"genre-martial-arts\",\"label\":\"Martial arts\",\"options\":{\"section\":\"genre/martial-arts\"}},{\"id\":\"genre-mature\",\"label\":\"Mature\",\"options\":{\"section\":\"genre/mature\"}},{\"id\":\"genre-mecha\",\"label\":\"Mecha\",\"options\":{\"section\":\"genre/mecha\"}},{\"id\":\"genre-military\",\"label\":\"Military\",\"options\":{\"section\":\"genre/military\"}},{\"id\":\"genre-movies\",\"label\":\"Movies\",\"options\":{\"section\":\"genre/movies\"}},{\"id\":\"genre-mystery\",\"label\":\"Mystery\",\"options\":{\"section\":\"genre/mystery\"}},{\"id\":\"genre-psychological\",\"label\":\"Psychological\",\"options\":{\"section\":\"genre/psychological\"}},{\"id\":\"genre-realistic\",\"label\":\"Realistic\",\"options\":{\"section\":\"genre/realistic\"}},{\"id\":\"genre-reincarnation\",\"label\":\"Reincarnation\",\"options\":{\"section\":\"genre/reincarnation\"}},{\"id\":\"genre-romance\",\"label\":\"Romance\",\"options\":{\"section\":\"genre/romance\"}},{\"id\":\"genre-school-life\",\"label\":\"School life\",\"options\":{\"section\":\"genre/school-life\"}},{\"id\":\"genre-sci-fi\",\"label\":\"Sci-fi\",\"options\":{\"section\":\"genre/sci-fi\"}},{\"id\":\"genre-seinen\",\"label\":\"Seinen\",\"options\":{\"section\":\"genre/seinen\"}},{\"id\":\"genre-shoujo\",\"label\":\"Shoujo\",\"options\":{\"section\":\"genre/shoujo\"}},{\"id\":\"genre-shoujo-ai\",\"label\":\"Shoujo ai\",\"options\":{\"section\":\"genre/shoujo-ai\"}},{\"id\":\"genre-shounen\",\"label\":\"Shounen\",\"options\":{\"section\":\"genre/shounen\"}},{\"id\":\"genre-shounen-ai\",\"label\":\"Shounen ai\",\"options\":{\"section\":\"genre/shounen-ai\"}},{\"id\":\"genre-slice-of-life\",\"label\":\"Slice of life\",\"options\":{\"section\":\"genre/slice-of-life\"}},{\"id\":\"genre-smut\",\"label\":\"Smut\",\"options\":{\"section\":\"genre/smut\"}},{\"id\":\"genre-sports\",\"label\":\"Sports\",\"options\":{\"section\":\"genre/sports\"}},{\"id\":\"genre-supernatural\",\"label\":\"Supernatural\",\"options\":{\"section\":\"genre/supernatural\"}},{\"id\":\"genre-system\",\"label\":\"System\",\"options\":{\"section\":\"genre/system\"}},{\"id\":\"genre-thriller\",\"label\":\"Thriller\",\"options\":{\"section\":\"genre/thriller\"}},{\"id\":\"genre-tragedy\",\"label\":\"Tragedy\",\"options\":{\"section\":\"genre/tragedy\"}},{\"id\":\"genre-urban\",\"label\":\"Urban\",\"options\":{\"section\":\"genre/urban\"}},{\"id\":\"genre-wuxia\",\"label\":\"Wuxia\",\"options\":{\"section\":\"genre/wuxia\"}},{\"id\":\"genre-xianxia\",\"label\":\"Xianxia\",\"options\":{\"section\":\"genre/xianxia\"}},{\"id\":\"genre-xuanhuan\",\"label\":\"Xuanhuan\",\"options\":{\"section\":\"genre/xuanhuan\"}},{\"id\":\"genre-yaoi\",\"label\":\"Yaoi\",\"options\":{\"section\":\"genre/yaoi\"}},{\"id\":\"genre-yuri\",\"label\":\"Yuri\",\"options\":{\"section\":\"genre/yuri\"}}];\n  var SECTION_PATHS = { hot: \"/sort/hot\", updates: \"/sort/updates\", popular: \"/sort/popular\", complete: \"/sort/complete\" };\n\n  function fail(message) { return { success: false, error: message }; }\n  function ok(data) { return { success: true, data: data }; }\n  function get(url) {\n    return window.HikariBridge.nativeHttpGet(url, HEADERS).then(function (response) {\n      var html = typeof response === \"string\" ? response : (response && (response.body || response.data || response.responseText));\n      if (typeof html !== \"string\") throw new Error(\"HTTP response did not contain HTML text\");\n      return new DOMParser().parseFromString(html, \"text/html\");\n    });\n  }\n  function text(node) { return node ? (node.textContent || \"\").replace(/\\s+/g, \" \").trim() : \"\"; }\n  function abs(href) { try { return new URL(href, BASE).href; } catch (_) { return \"\"; } }\n  function anchors(doc, predicate) {\n    return Array.prototype.slice.call(doc.querySelectorAll(\"a[href]\")).filter(function (a) { return predicate(abs(a.getAttribute(\"href\"))); });\n  }\n  function bookEntries(doc) {\n    var seen = {};\n    return anchors(doc, function (u) { return /^https:\\/\\/novelping\\.com\\/book\\/[^/]+\\/?$/.test(u); }).map(function (a) {\n      var url = abs(a.getAttribute(\"href\"));\n      if (seen[url]) return null;\n      seen[url] = true;\n      return { title: text(a), url: url, contentType: \"novel\" };\n    }).filter(function (x) { return x && x.title; });\n  }\n  function chapterEntries(doc) {\n    var seen = {};\n    return anchors(doc, function (u) { return /^https:\\/\\/novelping\\.com\\/book\\/[^/]+\\/chapter-[^/]+\\/?$/.test(u); }).map(function (a) {\n      var url = abs(a.getAttribute(\"href\"));\n      if (seen[url]) return null;\n      seen[url] = true;\n      return { title: text(a), url: url, contentType: \"novel\" };\n    }).filter(function (x) { return x && x.title; });\n  }\n  function getHomeSections() { return HOME_SECTIONS; }\n  function scrapeHome(options) {\n    options = options || {};\n    var section = options.section;\n    var url = BASE + \"/\";\n    if (section) {\n      if (SECTION_PATHS[section]) url = BASE + SECTION_PATHS[section];\n      else if (/^genre\\/[a-z0-9+\\-]+$/.test(section)) {\n        var genre = section.slice(6);\n        if (!HOME_SECTIONS.some(function (item) { return item.options.section === section; })) return fail(\"Unknown verified home section: \" + section);\n        url = BASE + \"/novelping-genres/\" + encodeURIComponent(genre).replace(/%2B/gi, \"+\");\n      } else return fail(\"Unknown verified home section: \" + section);\n    }\n    if (options.page !== undefined && options.page !== null && options.page !== \"\") {\n      var page = Number(options.page);\n      if (!Number.isInteger(page) || page < 1) return fail(\"Page must be a positive integer\");\n      if (section) url += (url.indexOf(\"?\") >= 0 ? \"&\" : \"?\") + \"page=\" + page;\n    }\n    return get(url).then(function (doc) { return ok(bookEntries(doc)); }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapeSearch(query) {\n    if (!query || !String(query).trim()) return fail(\"A non-empty search query is required\");\n    return fail(\"Search URL and form parameters were not independently verified from public page markup; no speculative search endpoint is used.\");\n  }\n  function scrapeDetails(url) {\n    if (!url) return fail(\"Novel detail URL is required\");\n    return get(abs(url)).then(function (doc) {\n      var title = text(doc.querySelector(\"h1\")) || text(doc.querySelector(\"title\"));\n      var chapters = chapterEntries(doc);\n      var result = { title: title, url: abs(url), contentType: \"novel\", chapters: chapters };\n      var read = anchors(doc, function (u) { return /^https:\\/\\/novelping\\.com\\/book\\/[^/]+\\/chapter-[^/]+\\/?$/.test(u); })[0];\n      if (read) result.readUrl = abs(read.getAttribute(\"href\"));\n      return ok(result);\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapeChapters(url) {\n    if (!url) return fail(\"Novel detail URL is required\");\n    return get(abs(url)).then(function (doc) {\n      var chapters = chapterEntries(doc);\n      if (!chapters.length) return fail(\"No public chapter links could be extracted from the fetched detail HTML\");\n      return ok(chapters);\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  function scrapePages(url) {\n    if (!url) return fail(\"Chapter URL is required\");\n    return get(abs(url)).then(function (doc) {\n      var title = text(doc.querySelector(\"h1\")) || text(doc.querySelector(\"title\"));\n      var body = doc.querySelector(\"article\") || doc.querySelector(\"main\");\n      if (!body) return fail(\"Could not identify a semantic article/main container for chapter text in fetched HTML\");\n      var content = text(body);\n      if (!content) return fail(\"Chapter text was empty\");\n      return ok({ url: abs(url), title: title, contentType: \"novel\", content: content });\n    }).catch(function (e) { return fail(String(e)); });\n  }\n  return { scrapeHome: scrapeHome, getHomeSections: getHomeSections, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "hot",
+      "label": "Trending",
+      "options": {
+        "section": "hot"
+      }
+    },
+    {
+      "id": "updates",
+      "label": "Latest updates",
+      "options": {
+        "section": "updates"
+      }
+    },
+    {
+      "id": "popular",
+      "label": "Popular",
+      "options": {
+        "section": "popular"
+      }
+    },
+    {
+      "id": "complete",
+      "label": "Completed",
+      "options": {
+        "section": "complete"
+      }
+    },
+    {
+      "id": "genre-action",
+      "label": "Action",
+      "options": {
+        "section": "genre/action"
+      }
+    },
+    {
+      "id": "genre-adult",
+      "label": "Adult",
+      "options": {
+        "section": "genre/adult"
+      }
+    },
+    {
+      "id": "genre-adventure",
+      "label": "Adventure",
+      "options": {
+        "section": "genre/adventure"
+      }
+    },
+    {
+      "id": "genre-comedy",
+      "label": "Comedy",
+      "options": {
+        "section": "genre/comedy"
+      }
+    },
+    {
+      "id": "genre-drama",
+      "label": "Drama",
+      "options": {
+        "section": "genre/drama"
+      }
+    },
+    {
+      "id": "genre-eastern",
+      "label": "Eastern",
+      "options": {
+        "section": "genre/eastern"
+      }
+    },
+    {
+      "id": "genre-ecchi",
+      "label": "Ecchi",
+      "options": {
+        "section": "genre/ecchi"
+      }
+    },
+    {
+      "id": "genre-fan-fiction",
+      "label": "Fan-fiction",
+      "options": {
+        "section": "genre/fan-fiction"
+      }
+    },
+    {
+      "id": "genre-fantasy",
+      "label": "Fantasy",
+      "options": {
+        "section": "genre/fantasy"
+      }
+    },
+    {
+      "id": "genre-game",
+      "label": "Game",
+      "options": {
+        "section": "genre/game"
+      }
+    },
+    {
+      "id": "genre-gender-bender",
+      "label": "Gender bender",
+      "options": {
+        "section": "genre/gender-bender"
+      }
+    },
+    {
+      "id": "genre-general",
+      "label": "General",
+      "options": {
+        "section": "genre/general"
+      }
+    },
+    {
+      "id": "genre-harem",
+      "label": "Harem",
+      "options": {
+        "section": "genre/harem"
+      }
+    },
+    {
+      "id": "genre-historical",
+      "label": "Historical",
+      "options": {
+        "section": "genre/historical"
+      }
+    },
+    {
+      "id": "genre-horror",
+      "label": "Horror",
+      "options": {
+        "section": "genre/horror"
+      }
+    },
+    {
+      "id": "genre-isekai",
+      "label": "Isekai",
+      "options": {
+        "section": "genre/isekai"
+      }
+    },
+    {
+      "id": "genre-josei",
+      "label": "Josei",
+      "options": {
+        "section": "genre/josei"
+      }
+    },
+    {
+      "id": "genre-lgbt+",
+      "label": "Lgbt+",
+      "options": {
+        "section": "genre/lgbt+"
+      }
+    },
+    {
+      "id": "genre-litrpg",
+      "label": "Litrpg",
+      "options": {
+        "section": "genre/litrpg"
+      }
+    },
+    {
+      "id": "genre-magic",
+      "label": "Magic",
+      "options": {
+        "section": "genre/magic"
+      }
+    },
+    {
+      "id": "genre-magical-realism",
+      "label": "Magical realism",
+      "options": {
+        "section": "genre/magical-realism"
+      }
+    },
+    {
+      "id": "genre-martial-arts",
+      "label": "Martial arts",
+      "options": {
+        "section": "genre/martial-arts"
+      }
+    },
+    {
+      "id": "genre-mature",
+      "label": "Mature",
+      "options": {
+        "section": "genre/mature"
+      }
+    },
+    {
+      "id": "genre-mecha",
+      "label": "Mecha",
+      "options": {
+        "section": "genre/mecha"
+      }
+    },
+    {
+      "id": "genre-military",
+      "label": "Military",
+      "options": {
+        "section": "genre/military"
+      }
+    },
+    {
+      "id": "genre-movies",
+      "label": "Movies",
+      "options": {
+        "section": "genre/movies"
+      }
+    },
+    {
+      "id": "genre-mystery",
+      "label": "Mystery",
+      "options": {
+        "section": "genre/mystery"
+      }
+    },
+    {
+      "id": "genre-psychological",
+      "label": "Psychological",
+      "options": {
+        "section": "genre/psychological"
+      }
+    },
+    {
+      "id": "genre-realistic",
+      "label": "Realistic",
+      "options": {
+        "section": "genre/realistic"
+      }
+    },
+    {
+      "id": "genre-reincarnation",
+      "label": "Reincarnation",
+      "options": {
+        "section": "genre/reincarnation"
+      }
+    },
+    {
+      "id": "genre-romance",
+      "label": "Romance",
+      "options": {
+        "section": "genre/romance"
+      }
+    },
+    {
+      "id": "genre-school-life",
+      "label": "School life",
+      "options": {
+        "section": "genre/school-life"
+      }
+    },
+    {
+      "id": "genre-sci-fi",
+      "label": "Sci-fi",
+      "options": {
+        "section": "genre/sci-fi"
+      }
+    },
+    {
+      "id": "genre-seinen",
+      "label": "Seinen",
+      "options": {
+        "section": "genre/seinen"
+      }
+    },
+    {
+      "id": "genre-shoujo",
+      "label": "Shoujo",
+      "options": {
+        "section": "genre/shoujo"
+      }
+    },
+    {
+      "id": "genre-shoujo-ai",
+      "label": "Shoujo ai",
+      "options": {
+        "section": "genre/shoujo-ai"
+      }
+    },
+    {
+      "id": "genre-shounen",
+      "label": "Shounen",
+      "options": {
+        "section": "genre/shounen"
+      }
+    },
+    {
+      "id": "genre-shounen-ai",
+      "label": "Shounen ai",
+      "options": {
+        "section": "genre/shounen-ai"
+      }
+    },
+    {
+      "id": "genre-slice-of-life",
+      "label": "Slice of life",
+      "options": {
+        "section": "genre/slice-of-life"
+      }
+    },
+    {
+      "id": "genre-smut",
+      "label": "Smut",
+      "options": {
+        "section": "genre/smut"
+      }
+    },
+    {
+      "id": "genre-sports",
+      "label": "Sports",
+      "options": {
+        "section": "genre/sports"
+      }
+    },
+    {
+      "id": "genre-supernatural",
+      "label": "Supernatural",
+      "options": {
+        "section": "genre/supernatural"
+      }
+    },
+    {
+      "id": "genre-system",
+      "label": "System",
+      "options": {
+        "section": "genre/system"
+      }
+    },
+    {
+      "id": "genre-thriller",
+      "label": "Thriller",
+      "options": {
+        "section": "genre/thriller"
+      }
+    },
+    {
+      "id": "genre-tragedy",
+      "label": "Tragedy",
+      "options": {
+        "section": "genre/tragedy"
+      }
+    },
+    {
+      "id": "genre-urban",
+      "label": "Urban",
+      "options": {
+        "section": "genre/urban"
+      }
+    },
+    {
+      "id": "genre-wuxia",
+      "label": "Wuxia",
+      "options": {
+        "section": "genre/wuxia"
+      }
+    },
+    {
+      "id": "genre-xianxia",
+      "label": "Xianxia",
+      "options": {
+        "section": "genre/xianxia"
+      }
+    },
+    {
+      "id": "genre-xuanhuan",
+      "label": "Xuanhuan",
+      "options": {
+        "section": "genre/xuanhuan"
+      }
+    },
+    {
+      "id": "genre-yaoi",
+      "label": "Yaoi",
+      "options": {
+        "section": "genre/yaoi"
+      }
+    },
+    {
+      "id": "genre-yuri",
+      "label": "Yuri",
+      "options": {
+        "section": "genre/yuri"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "Trending",
+      "query": "{\"section\":\"hot\"}"
+    },
+    {
+      "title": "Latest updates",
+      "query": "{\"section\":\"updates\"}"
+    },
+    {
+      "title": "Popular",
+      "query": "{\"section\":\"popular\"}"
+    },
+    {
+      "title": "Completed",
+      "query": "{\"section\":\"complete\"}"
+    },
+    {
+      "title": "Action",
+      "query": "{\"section\":\"genre/action\"}"
+    },
+    {
+      "title": "Adult",
+      "query": "{\"section\":\"genre/adult\"}"
+    },
+    {
+      "title": "Adventure",
+      "query": "{\"section\":\"genre/adventure\"}"
+    },
+    {
+      "title": "Comedy",
+      "query": "{\"section\":\"genre/comedy\"}"
+    },
+    {
+      "title": "Drama",
+      "query": "{\"section\":\"genre/drama\"}"
+    },
+    {
+      "title": "Eastern",
+      "query": "{\"section\":\"genre/eastern\"}"
+    },
+    {
+      "title": "Ecchi",
+      "query": "{\"section\":\"genre/ecchi\"}"
+    },
+    {
+      "title": "Fan-fiction",
+      "query": "{\"section\":\"genre/fan-fiction\"}"
+    },
+    {
+      "title": "Fantasy",
+      "query": "{\"section\":\"genre/fantasy\"}"
+    },
+    {
+      "title": "Game",
+      "query": "{\"section\":\"genre/game\"}"
+    },
+    {
+      "title": "Gender bender",
+      "query": "{\"section\":\"genre/gender-bender\"}"
+    },
+    {
+      "title": "General",
+      "query": "{\"section\":\"genre/general\"}"
+    },
+    {
+      "title": "Harem",
+      "query": "{\"section\":\"genre/harem\"}"
+    },
+    {
+      "title": "Historical",
+      "query": "{\"section\":\"genre/historical\"}"
+    },
+    {
+      "title": "Horror",
+      "query": "{\"section\":\"genre/horror\"}"
+    },
+    {
+      "title": "Isekai",
+      "query": "{\"section\":\"genre/isekai\"}"
+    },
+    {
+      "title": "Josei",
+      "query": "{\"section\":\"genre/josei\"}"
+    },
+    {
+      "title": "Lgbt+",
+      "query": "{\"section\":\"genre/lgbt+\"}"
+    },
+    {
+      "title": "Litrpg",
+      "query": "{\"section\":\"genre/litrpg\"}"
+    },
+    {
+      "title": "Magic",
+      "query": "{\"section\":\"genre/magic\"}"
+    },
+    {
+      "title": "Magical realism",
+      "query": "{\"section\":\"genre/magical-realism\"}"
+    },
+    {
+      "title": "Martial arts",
+      "query": "{\"section\":\"genre/martial-arts\"}"
+    },
+    {
+      "title": "Mature",
+      "query": "{\"section\":\"genre/mature\"}"
+    },
+    {
+      "title": "Mecha",
+      "query": "{\"section\":\"genre/mecha\"}"
+    },
+    {
+      "title": "Military",
+      "query": "{\"section\":\"genre/military\"}"
+    },
+    {
+      "title": "Movies",
+      "query": "{\"section\":\"genre/movies\"}"
+    },
+    {
+      "title": "Mystery",
+      "query": "{\"section\":\"genre/mystery\"}"
+    },
+    {
+      "title": "Psychological",
+      "query": "{\"section\":\"genre/psychological\"}"
+    },
+    {
+      "title": "Realistic",
+      "query": "{\"section\":\"genre/realistic\"}"
+    },
+    {
+      "title": "Reincarnation",
+      "query": "{\"section\":\"genre/reincarnation\"}"
+    },
+    {
+      "title": "Romance",
+      "query": "{\"section\":\"genre/romance\"}"
+    },
+    {
+      "title": "School life",
+      "query": "{\"section\":\"genre/school-life\"}"
+    },
+    {
+      "title": "Sci-fi",
+      "query": "{\"section\":\"genre/sci-fi\"}"
+    },
+    {
+      "title": "Seinen",
+      "query": "{\"section\":\"genre/seinen\"}"
+    },
+    {
+      "title": "Shoujo",
+      "query": "{\"section\":\"genre/shoujo\"}"
+    },
+    {
+      "title": "Shoujo ai",
+      "query": "{\"section\":\"genre/shoujo-ai\"}"
+    },
+    {
+      "title": "Shounen",
+      "query": "{\"section\":\"genre/shounen\"}"
+    },
+    {
+      "title": "Shounen ai",
+      "query": "{\"section\":\"genre/shounen-ai\"}"
+    },
+    {
+      "title": "Slice of life",
+      "query": "{\"section\":\"genre/slice-of-life\"}"
+    },
+    {
+      "title": "Smut",
+      "query": "{\"section\":\"genre/smut\"}"
+    },
+    {
+      "title": "Sports",
+      "query": "{\"section\":\"genre/sports\"}"
+    },
+    {
+      "title": "Supernatural",
+      "query": "{\"section\":\"genre/supernatural\"}"
+    },
+    {
+      "title": "System",
+      "query": "{\"section\":\"genre/system\"}"
+    },
+    {
+      "title": "Thriller",
+      "query": "{\"section\":\"genre/thriller\"}"
+    },
+    {
+      "title": "Tragedy",
+      "query": "{\"section\":\"genre/tragedy\"}"
+    },
+    {
+      "title": "Urban",
+      "query": "{\"section\":\"genre/urban\"}"
+    },
+    {
+      "title": "Wuxia",
+      "query": "{\"section\":\"genre/wuxia\"}"
+    },
+    {
+      "title": "Xianxia",
+      "query": "{\"section\":\"genre/xianxia\"}"
+    },
+    {
+      "title": "Xuanhuan",
+      "query": "{\"section\":\"genre/xuanhuan\"}"
+    },
+    {
+      "title": "Yaoi",
+      "query": "{\"section\":\"genre/yaoi\"}"
+    },
+    {
+      "title": "Yuri",
+      "query": "{\"section\":\"genre/yuri\"}"
+    }
+  ]
 }

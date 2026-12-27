@@ -6,5 +6,764 @@
     "baseUrl": "https://www.mangabats.com",
     "checkUrl": "https://www.mangabats.com/manga-list/hot-manga?page=1"
   },
-  "js_scrape": "var Scraper = (function () {\n  var BASE = 'https://www.mangabats.com';\n  var HEADERS = JSON.stringify({ 'User-Agent': 'Mozilla/5.0', 'Accept': 'text/html,application/json' });\n\n  function ok(data) { return { success: true, data: data }; }\n  function fail(error) { return { success: false, error: String(error || 'Request failed') }; }\n  function attr(el, name) { return el ? (el.getAttribute(name) || '') : ''; }\n  function text(el) { return el ? (el.textContent || '').replace(/\\s+/g, ' ').trim() : ''; }\n  function absolute(url, base) { try { return new URL(url, base || BASE).href; } catch (_) { return url || ''; } }\n  function get(url) {\n    try { return Promise.resolve(window.HikariBridge.nativeHttpGet(url, HEADERS)); }\n    catch (e) { return Promise.reject(e); }\n  }\n  function documentFor(url) {\n    return get(url).then(function (raw) {\n      var body = typeof raw === 'string' ? raw : (raw && (raw.body || raw.data || raw.text)) || '';\n      if (!body && raw && typeof raw === 'object') body = JSON.stringify(raw);\n      return { raw: raw, doc: new DOMParser().parseFromString(String(body), 'text/html') };\n    });\n  }\n  function mangaAnchors(doc) {\n    var seen = {}, out = [];\n    Array.prototype.forEach.call(doc.querySelectorAll('a[href*=\"/manga/\"]'), function (a) {\n      var href = absolute(attr(a, 'href'));\n      if (!href || /\\/chapter-/.test(href) || seen[href]) return;\n      var title = text(a) || attr(a, 'title');\n      if (!title) return;\n      seen[href] = true;\n      var img = a.querySelector('img');\n      out.push({ title: title, url: href, cover: img ? absolute(attr(img, 'data-src') || attr(img, 'src')) : '' });\n    });\n    return out;\n  }\n  function scrapeHome() {\n    return documentFor(BASE).then(function (x) { return ok({ contentType: 'image', items: mangaAnchors(x.doc) }); }).catch(function (e) { return fail(e); });\n  }\n  function scrapeSearch(query, page) {\n    var q = String(query || '').trim();\n    if (!q) return scrapeHome();\n    var url = BASE + '/search/story/' + encodeURIComponent(q);\n    if (page && Number(page) > 1) url += '?page=' + encodeURIComponent(Number(page));\n    return documentFor(url).then(function (x) {\n      var items = mangaAnchors(x.doc);\n      if (!items.length) return fail('Search returned no readable manga results');\n      return ok({ contentType: 'image', items: items });\n    }).catch(function (e) { return fail(e); });\n  }\n  function scrapeDetails(url) {\n    return documentFor(absolute(url)).then(function (x) {\n      var d = x.doc, title = text(d.querySelector('h1')) || (d.querySelector('meta[property=\"og:title\"]') && attr(d.querySelector('meta[property=\"og:title\"]'), 'content')) || '';\n      var desc = d.querySelector('meta[property=\"og:description\"]');\n      var cover = d.querySelector('meta[property=\"og:image\"]');\n      var info = { title: title, url: absolute(url), cover: cover ? attr(cover, 'content') : '', description: desc ? attr(desc, 'content') : '', contentType: 'image', chapters: [] };\n      Array.prototype.forEach.call(d.querySelectorAll('a[href*=\"/manga/\"][href*=\"/chapter-\"]'), function (a) {\n        info.chapters.push({ title: text(a), url: absolute(attr(a, 'href')) });\n      });\n      var metaRows = d.querySelectorAll('meta[name=\"description\"]');\n      if (metaRows.length && !info.description) info.description = attr(metaRows[0], 'content');\n      return ok(info);\n    }).catch(function (e) { return fail(e); });\n  }\n  function scrapeChapters(url) {\n    return documentFor(absolute(url)).then(function (x) {\n      var box = x.doc.getElementById('chapter-list-container');\n      if (!box) return fail('Chapter list container was not found');\n      var slug = attr(box, 'data-comic-slug');\n      var api = attr(box, 'data-api-url').replace('__SLUG__', encodeURIComponent(slug));\n      if (!api || api.indexOf('/api/manga/') < 0) return fail('Public chapter API URL missing');\n      return get(api).then(function (raw) {\n        var body = typeof raw === 'string' ? raw : (raw && (raw.body || raw.data || raw.text)) || raw;\n        var payload = typeof body === 'string' ? JSON.parse(body) : body;\n        var list = payload && payload.data && payload.data.chapters;\n        if (!Array.isArray(list)) throw new Error('Unexpected public chapter API response');\n        return ok({ contentType: 'image', chapters: list.map(function (c) {\n          return { title: c.chapter_name || '', url: BASE + '/manga/' + encodeURIComponent(slug) + '/' + encodeURIComponent(c.chapter_slug || ''), chapter: c.chapter_num, updatedAt: c.updated_at || '', views: c.view };\n        }) });\n      });\n    }).catch(function (e) { return fail(e); });\n  }\n  function scrapePages(url) {\n    return documentFor(absolute(url)).then(function (x) {\n      var imgs = x.doc.querySelectorAll('.container-chapter-reader img');\n      var pages = [];\n      Array.prototype.forEach.call(imgs, function (img) {\n        var src = attr(img, 'data-src') || attr(img, 'src');\n        if (src) pages.push({ url: absolute(src), title: attr(img, 'alt') || attr(img, 'title') || '' });\n      });\n      if (!pages.length) return fail('No chapter page images found in public HTML');\n      return ok({ contentType: 'image', pages: pages });\n    }).catch(function (e) { return fail(e); });\n  }\n  return { scrapeHome: scrapeHome, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n"
+  "js_scrape": "var Scraper = (function () {\n  var BASE = 'https://www.mangabats.com';\n  var HEADERS = JSON.stringify({ 'User-Agent': 'Mozilla/5.0', 'Accept': 'text/html,application/json' });\n\n  function ok(data) { return { success: true, data: data }; }\n  function fail(error) { return { success: false, error: String(error || 'Request failed') }; }\n  function attr(el, name) { return el ? (el.getAttribute(name) || '') : ''; }\n  function text(el) { return el ? (el.textContent || '').replace(/\\s+/g, ' ').trim() : ''; }\n  function absolute(url, base) { try { return new URL(url, base || BASE).href; } catch (_) { return url || ''; } }\n  function get(url) {\n    try { return Promise.resolve(window.HikariBridge.nativeHttpGet(url, HEADERS)); }\n    catch (e) { return Promise.reject(e); }\n  }\n  function documentFor(url) {\n    return get(url).then(function (raw) {\n      var body = typeof raw === 'string' ? raw : (raw && (raw.body || raw.data || raw.text)) || '';\n      if (!body && raw && typeof raw === 'object') body = JSON.stringify(raw);\n      return { raw: raw, doc: new DOMParser().parseFromString(String(body), 'text/html') };\n    });\n  }\n  function mangaAnchors(doc) {\n    var seen = {}, out = [];\n    Array.prototype.forEach.call(doc.querySelectorAll('a[href*=\"/manga/\"]'), function (a) {\n      var href = absolute(attr(a, 'href'));\n      if (!href || /\\/chapter-/.test(href) || seen[href]) return;\n      var title = text(a) || attr(a, 'title');\n      if (!title) return;\n      seen[href] = true;\n      var img = a.querySelector('img');\n      out.push({ title: title, url: href, cover: img ? absolute(attr(img, 'data-src') || attr(img, 'src')) : '' });\n    });\n    return out;\n  }\n  var HOME_SECTIONS = [\n    { id: 'home', label: 'Home', options: { section: 'home' } },\n    { id: 'newest', label: 'Newest', options: { section: 'newest', page: 1 } },\n    { id: 'latest', label: 'Latest', options: { section: 'latest', page: 1 } },\n    { id: 'top_read', label: 'Top read', options: { section: 'top_read', page: 1 } },\n    { id: 'all', label: 'All', options: { section: 'all', page: 1 } },\n    { id: 'completed', label: 'Completed', options: { section: 'completed', page: 1 } },\n    { id: 'ongoing', label: 'Ongoing', options: { section: 'ongoing', page: 1 } },\n    { id: 'action', label: 'Action', options: { section: 'action', page: 1 } },\n    { id: 'adaptation', label: 'Adaptation', options: { section: 'adaptation', page: 1 } },\n    { id: 'adult', label: 'Adult', options: { section: 'adult', page: 1 } },\n    { id: 'adventure', label: 'Adventure', options: { section: 'adventure', page: 1 } },\n    { id: 'boys-love', label: 'Boys Love', options: { section: 'boys-love', page: 1 } },\n    { id: 'childhood-friends', label: 'Childhood friends', options: { section: 'childhood-friends', page: 1 } },\n    { id: 'comedy', label: 'Comedy', options: { section: 'comedy', page: 1 } },\n    { id: 'demons', label: 'Demons', options: { section: 'demons', page: 1 } },\n    { id: 'doujinshi', label: 'Doujinshi', options: { section: 'doujinshi', page: 1 } },\n    { id: 'drama', label: 'Drama', options: { section: 'drama', page: 1 } },\n    { id: 'ecchi', label: 'Ecchi', options: { section: 'ecchi', page: 1 } },\n    { id: 'erotica', label: 'Erotica', options: { section: 'erotica', page: 1 } },\n    { id: 'fantasy', label: 'Fantasy', options: { section: 'fantasy', page: 1 } },\n    { id: 'full-color', label: 'Full Color', options: { section: 'full-color', page: 1 } },\n    { id: 'gender-bender', label: 'Gender bender', options: { section: 'gender-bender', page: 1 } },\n    { id: 'harem', label: 'Harem', options: { section: 'harem', page: 1 } },\n    { id: 'heartwarming', label: 'Heartwarming', options: { section: 'heartwarming', page: 1 } },\n    { id: 'hentai', label: 'Hentai', options: { section: 'hentai', page: 1 } },\n    { id: 'historical', label: 'Historical', options: { section: 'historical', page: 1 } },\n    { id: 'isekai', label: 'Isekai', options: { section: 'isekai', page: 1 } },\n    { id: 'josei', label: 'Josei', options: { section: 'josei', page: 1 } },\n    { id: 'long-strip', label: 'Long Strip', options: { section: 'long-strip', page: 1 } },\n    { id: 'magic', label: 'Magic', options: { section: 'magic', page: 1 } },\n    { id: 'manga', label: 'Manga', options: { section: 'manga', page: 1 } },\n    { id: 'manhua', label: 'Manhua', options: { section: 'manhua', page: 1 } },\n    { id: 'manhwa', label: 'Manhwa', options: { section: 'manhwa', page: 1 } },\n    { id: 'martial-arts', label: 'Martial arts', options: { section: 'martial-arts', page: 1 } },\n    { id: 'mature', label: 'Mature', options: { section: 'mature', page: 1 } },\n    { id: 'mecha', label: 'Mecha', options: { section: 'mecha', page: 1 } },\n    { id: 'monsters', label: 'Monsters', options: { section: 'monsters', page: 1 } },\n    { id: 'mystery', label: 'Mystery', options: { section: 'mystery', page: 1 } },\n    { id: 'netorare', label: 'Netorare', options: { section: 'netorare', page: 1 } },\n    { id: 'office-workers', label: 'Office Workers', options: { section: 'office-workers', page: 1 } },\n    { id: 'one-shot', label: 'One shot', options: { section: 'one-shot', page: 1 } },\n    { id: 'pornographic', label: 'Pornographic', options: { section: 'pornographic', page: 1 } },\n    { id: 'psychological', label: 'Psychological', options: { section: 'psychological', page: 1 } },\n    { id: 'reincarnation', label: 'Reincarnation', options: { section: 'reincarnation', page: 1 } },\n    { id: 'revenge', label: 'Revenge', options: { section: 'revenge', page: 1 } },\n    { id: 'romance', label: 'Romance', options: { section: 'romance', page: 1 } },\n    { id: 'school-life', label: 'School life', options: { section: 'school-life', page: 1 } },\n    { id: 'shoujo', label: 'Shoujo', options: { section: 'shoujo', page: 1 } },\n    { id: 'shounen', label: 'Shounen', options: { section: 'shounen', page: 1 } },\n    { id: 'slice-of-life', label: 'Slice of life', options: { section: 'slice-of-life', page: 1 } },\n    { id: 'sm-bdsm', label: 'Sm bdsm', options: { section: 'sm-bdsm', page: 1 } },\n    { id: 'smut', label: 'Smut', options: { section: 'smut', page: 1 } },\n    { id: 'supernatural', label: 'Supernatural', options: { section: 'supernatural', page: 1 } },\n    { id: 'super-power', label: 'Super Power', options: { section: 'super-power', page: 1 } },\n    { id: 'survival', label: 'Survival', options: { section: 'survival', page: 1 } },\n    { id: 'time-travel', label: 'Time Travel', options: { section: 'time-travel', page: 1 } },\n    { id: 'tragedy', label: 'Tragedy', options: { section: 'tragedy', page: 1 } },\n    { id: 'transmigration', label: 'Transmigration', options: { section: 'transmigration', page: 1 } },\n    { id: 'vampires', label: 'Vampires', options: { section: 'vampires', page: 1 } },\n    { id: 'villainess', label: 'Villainess', options: { section: 'villainess', page: 1 } },\n    { id: 'webtoons', label: 'Webtoons', options: { section: 'webtoons', page: 1 } },\n    { id: 'yaoi', label: 'Yaoi', options: { section: 'yaoi', page: 1 } },\n    { id: 'yuri', label: 'Yuri', options: { section: 'yuri', page: 1 } }\n  ];\n  function getHomeSections() { return HOME_SECTIONS; }\n  function homeUrl(options) {\n    var o = options || {}, section = String(o.section || 'home'), page = Math.max(1, Number(o.page) || 1);\n    if (section === 'home') return BASE;\n    if (section === 'newest' || section === 'latest' || section === 'top_read') {\n      var slug = section === 'newest' ? 'new-manga' : (section === 'latest' ? 'latest-manga' : 'hot-manga');\n      return BASE + '/manga-list/' + slug + '?page=' + page;\n    }\n    if (section === 'all' || section === 'completed' || section === 'ongoing') {\n      var state = section === 'completed' ? 'completed' : (section === 'ongoing' ? 'ongoing' : 'all');\n      return BASE + '/genre/all?type=latest&state=' + state + '&page=' + page;\n    }\n    var known = HOME_SECTIONS.some(function (s) { return s.id === section && s.id !== 'home'; });\n    if (!known) throw new Error('Unknown home section: ' + section);\n    return BASE + '/genre/' + encodeURIComponent(section) + '?page=' + page;\n  }\n  function scrapeHome(options) {\n    var url;\n    try { url = homeUrl(options); } catch (e) { return Promise.resolve(fail(e)); }\n    return documentFor(url).then(function (x) { return ok({ contentType: 'image', items: mangaAnchors(x.doc) }); }).catch(function (e) { return fail(e); });\n  }\n  function scrapeSearch(query, page) {\n    var q = String(query || '').trim();\n    if (!q) return scrapeHome();\n    var url = BASE + '/search/story/' + encodeURIComponent(q);\n    if (page && Number(page) > 1) url += '?page=' + encodeURIComponent(Number(page));\n    return documentFor(url).then(function (x) {\n      var items = mangaAnchors(x.doc);\n      if (!items.length) return fail('Search returned no readable manga results');\n      return ok({ contentType: 'image', items: items });\n    }).catch(function (e) { return fail(e); });\n  }\n  function scrapeDetails(url) {\n    return documentFor(absolute(url)).then(function (x) {\n      var d = x.doc, title = text(d.querySelector('h1')) || (d.querySelector('meta[property=\"og:title\"]') && attr(d.querySelector('meta[property=\"og:title\"]'), 'content')) || '';\n      var desc = d.querySelector('meta[property=\"og:description\"]');\n      var cover = d.querySelector('meta[property=\"og:image\"]');\n      var info = { title: title, url: absolute(url), cover: cover ? attr(cover, 'content') : '', description: desc ? attr(desc, 'content') : '', contentType: 'image', chapters: [] };\n      Array.prototype.forEach.call(d.querySelectorAll('a[href*=\"/manga/\"][href*=\"/chapter-\"]'), function (a) {\n        info.chapters.push({ title: text(a), url: absolute(attr(a, 'href')) });\n      });\n      var metaRows = d.querySelectorAll('meta[name=\"description\"]');\n      if (metaRows.length && !info.description) info.description = attr(metaRows[0], 'content');\n      return ok(info);\n    }).catch(function (e) { return fail(e); });\n  }\n  function scrapeChapters(url) {\n    return documentFor(absolute(url)).then(function (x) {\n      var box = x.doc.getElementById('chapter-list-container');\n      if (!box) return fail('Chapter list container was not found');\n      var slug = attr(box, 'data-comic-slug');\n      var api = attr(box, 'data-api-url').replace('__SLUG__', encodeURIComponent(slug));\n      if (!api || api.indexOf('/api/manga/') < 0) return fail('Public chapter API URL missing');\n      return get(api).then(function (raw) {\n        var body = typeof raw === 'string' ? raw : (raw && (raw.body || raw.data || raw.text)) || raw;\n        var payload = typeof body === 'string' ? JSON.parse(body) : body;\n        var list = payload && payload.data && payload.data.chapters;\n        if (!Array.isArray(list)) throw new Error('Unexpected public chapter API response');\n        return ok({ contentType: 'image', chapters: list.map(function (c) {\n          return { title: c.chapter_name || '', url: BASE + '/manga/' + encodeURIComponent(slug) + '/' + encodeURIComponent(c.chapter_slug || ''), chapter: c.chapter_num, updatedAt: c.updated_at || '', views: c.view };\n        }) });\n      });\n    }).catch(function (e) { return fail(e); });\n  }\n  function scrapePages(url) {\n    return documentFor(absolute(url)).then(function (x) {\n      var imgs = x.doc.querySelectorAll('.container-chapter-reader img');\n      var pages = [];\n      Array.prototype.forEach.call(imgs, function (img) {\n        var src = attr(img, 'data-src') || attr(img, 'src');\n        if (src) pages.push({ url: absolute(src), title: attr(img, 'alt') || attr(img, 'title') || '' });\n      });\n      if (!pages.length) return fail('No chapter page images found in public HTML');\n      return ok({ contentType: 'image', pages: pages });\n    }).catch(function (e) { return fail(e); });\n  }\n  return { scrapeHome: scrapeHome, getHomeSections: getHomeSections, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "home",
+      "label": "Home",
+      "options": {
+        "section": "home"
+      }
+    },
+    {
+      "id": "newest",
+      "label": "Newest",
+      "options": {
+        "section": "newest",
+        "page": 1
+      }
+    },
+    {
+      "id": "latest",
+      "label": "Latest",
+      "options": {
+        "section": "latest",
+        "page": 1
+      }
+    },
+    {
+      "id": "top_read",
+      "label": "Top read",
+      "options": {
+        "section": "top_read",
+        "page": 1
+      }
+    },
+    {
+      "id": "all",
+      "label": "All",
+      "options": {
+        "section": "all",
+        "page": 1
+      }
+    },
+    {
+      "id": "completed",
+      "label": "Completed",
+      "options": {
+        "section": "completed",
+        "page": 1
+      }
+    },
+    {
+      "id": "ongoing",
+      "label": "Ongoing",
+      "options": {
+        "section": "ongoing",
+        "page": 1
+      }
+    },
+    {
+      "id": "action",
+      "label": "Action",
+      "options": {
+        "section": "action",
+        "page": 1
+      }
+    },
+    {
+      "id": "adaptation",
+      "label": "Adaptation",
+      "options": {
+        "section": "adaptation",
+        "page": 1
+      }
+    },
+    {
+      "id": "adult",
+      "label": "Adult",
+      "options": {
+        "section": "adult",
+        "page": 1
+      }
+    },
+    {
+      "id": "adventure",
+      "label": "Adventure",
+      "options": {
+        "section": "adventure",
+        "page": 1
+      }
+    },
+    {
+      "id": "boys-love",
+      "label": "Boys Love",
+      "options": {
+        "section": "boys-love",
+        "page": 1
+      }
+    },
+    {
+      "id": "childhood-friends",
+      "label": "Childhood friends",
+      "options": {
+        "section": "childhood-friends",
+        "page": 1
+      }
+    },
+    {
+      "id": "comedy",
+      "label": "Comedy",
+      "options": {
+        "section": "comedy",
+        "page": 1
+      }
+    },
+    {
+      "id": "demons",
+      "label": "Demons",
+      "options": {
+        "section": "demons",
+        "page": 1
+      }
+    },
+    {
+      "id": "doujinshi",
+      "label": "Doujinshi",
+      "options": {
+        "section": "doujinshi",
+        "page": 1
+      }
+    },
+    {
+      "id": "drama",
+      "label": "Drama",
+      "options": {
+        "section": "drama",
+        "page": 1
+      }
+    },
+    {
+      "id": "ecchi",
+      "label": "Ecchi",
+      "options": {
+        "section": "ecchi",
+        "page": 1
+      }
+    },
+    {
+      "id": "erotica",
+      "label": "Erotica",
+      "options": {
+        "section": "erotica",
+        "page": 1
+      }
+    },
+    {
+      "id": "fantasy",
+      "label": "Fantasy",
+      "options": {
+        "section": "fantasy",
+        "page": 1
+      }
+    },
+    {
+      "id": "full-color",
+      "label": "Full Color",
+      "options": {
+        "section": "full-color",
+        "page": 1
+      }
+    },
+    {
+      "id": "gender-bender",
+      "label": "Gender bender",
+      "options": {
+        "section": "gender-bender",
+        "page": 1
+      }
+    },
+    {
+      "id": "harem",
+      "label": "Harem",
+      "options": {
+        "section": "harem",
+        "page": 1
+      }
+    },
+    {
+      "id": "heartwarming",
+      "label": "Heartwarming",
+      "options": {
+        "section": "heartwarming",
+        "page": 1
+      }
+    },
+    {
+      "id": "hentai",
+      "label": "Hentai",
+      "options": {
+        "section": "hentai",
+        "page": 1
+      }
+    },
+    {
+      "id": "historical",
+      "label": "Historical",
+      "options": {
+        "section": "historical",
+        "page": 1
+      }
+    },
+    {
+      "id": "isekai",
+      "label": "Isekai",
+      "options": {
+        "section": "isekai",
+        "page": 1
+      }
+    },
+    {
+      "id": "josei",
+      "label": "Josei",
+      "options": {
+        "section": "josei",
+        "page": 1
+      }
+    },
+    {
+      "id": "long-strip",
+      "label": "Long Strip",
+      "options": {
+        "section": "long-strip",
+        "page": 1
+      }
+    },
+    {
+      "id": "magic",
+      "label": "Magic",
+      "options": {
+        "section": "magic",
+        "page": 1
+      }
+    },
+    {
+      "id": "manga",
+      "label": "Manga",
+      "options": {
+        "section": "manga",
+        "page": 1
+      }
+    },
+    {
+      "id": "manhua",
+      "label": "Manhua",
+      "options": {
+        "section": "manhua",
+        "page": 1
+      }
+    },
+    {
+      "id": "manhwa",
+      "label": "Manhwa",
+      "options": {
+        "section": "manhwa",
+        "page": 1
+      }
+    },
+    {
+      "id": "martial-arts",
+      "label": "Martial arts",
+      "options": {
+        "section": "martial-arts",
+        "page": 1
+      }
+    },
+    {
+      "id": "mature",
+      "label": "Mature",
+      "options": {
+        "section": "mature",
+        "page": 1
+      }
+    },
+    {
+      "id": "mecha",
+      "label": "Mecha",
+      "options": {
+        "section": "mecha",
+        "page": 1
+      }
+    },
+    {
+      "id": "monsters",
+      "label": "Monsters",
+      "options": {
+        "section": "monsters",
+        "page": 1
+      }
+    },
+    {
+      "id": "mystery",
+      "label": "Mystery",
+      "options": {
+        "section": "mystery",
+        "page": 1
+      }
+    },
+    {
+      "id": "netorare",
+      "label": "Netorare",
+      "options": {
+        "section": "netorare",
+        "page": 1
+      }
+    },
+    {
+      "id": "office-workers",
+      "label": "Office Workers",
+      "options": {
+        "section": "office-workers",
+        "page": 1
+      }
+    },
+    {
+      "id": "one-shot",
+      "label": "One shot",
+      "options": {
+        "section": "one-shot",
+        "page": 1
+      }
+    },
+    {
+      "id": "pornographic",
+      "label": "Pornographic",
+      "options": {
+        "section": "pornographic",
+        "page": 1
+      }
+    },
+    {
+      "id": "psychological",
+      "label": "Psychological",
+      "options": {
+        "section": "psychological",
+        "page": 1
+      }
+    },
+    {
+      "id": "reincarnation",
+      "label": "Reincarnation",
+      "options": {
+        "section": "reincarnation",
+        "page": 1
+      }
+    },
+    {
+      "id": "revenge",
+      "label": "Revenge",
+      "options": {
+        "section": "revenge",
+        "page": 1
+      }
+    },
+    {
+      "id": "romance",
+      "label": "Romance",
+      "options": {
+        "section": "romance",
+        "page": 1
+      }
+    },
+    {
+      "id": "school-life",
+      "label": "School life",
+      "options": {
+        "section": "school-life",
+        "page": 1
+      }
+    },
+    {
+      "id": "shoujo",
+      "label": "Shoujo",
+      "options": {
+        "section": "shoujo",
+        "page": 1
+      }
+    },
+    {
+      "id": "shounen",
+      "label": "Shounen",
+      "options": {
+        "section": "shounen",
+        "page": 1
+      }
+    },
+    {
+      "id": "slice-of-life",
+      "label": "Slice of life",
+      "options": {
+        "section": "slice-of-life",
+        "page": 1
+      }
+    },
+    {
+      "id": "sm-bdsm",
+      "label": "Sm bdsm",
+      "options": {
+        "section": "sm-bdsm",
+        "page": 1
+      }
+    },
+    {
+      "id": "smut",
+      "label": "Smut",
+      "options": {
+        "section": "smut",
+        "page": 1
+      }
+    },
+    {
+      "id": "supernatural",
+      "label": "Supernatural",
+      "options": {
+        "section": "supernatural",
+        "page": 1
+      }
+    },
+    {
+      "id": "super-power",
+      "label": "Super Power",
+      "options": {
+        "section": "super-power",
+        "page": 1
+      }
+    },
+    {
+      "id": "survival",
+      "label": "Survival",
+      "options": {
+        "section": "survival",
+        "page": 1
+      }
+    },
+    {
+      "id": "time-travel",
+      "label": "Time Travel",
+      "options": {
+        "section": "time-travel",
+        "page": 1
+      }
+    },
+    {
+      "id": "tragedy",
+      "label": "Tragedy",
+      "options": {
+        "section": "tragedy",
+        "page": 1
+      }
+    },
+    {
+      "id": "transmigration",
+      "label": "Transmigration",
+      "options": {
+        "section": "transmigration",
+        "page": 1
+      }
+    },
+    {
+      "id": "vampires",
+      "label": "Vampires",
+      "options": {
+        "section": "vampires",
+        "page": 1
+      }
+    },
+    {
+      "id": "villainess",
+      "label": "Villainess",
+      "options": {
+        "section": "villainess",
+        "page": 1
+      }
+    },
+    {
+      "id": "webtoons",
+      "label": "Webtoons",
+      "options": {
+        "section": "webtoons",
+        "page": 1
+      }
+    },
+    {
+      "id": "yaoi",
+      "label": "Yaoi",
+      "options": {
+        "section": "yaoi",
+        "page": 1
+      }
+    },
+    {
+      "id": "yuri",
+      "label": "Yuri",
+      "options": {
+        "section": "yuri",
+        "page": 1
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "Home",
+      "query": "{\"section\":\"home\"}"
+    },
+    {
+      "title": "Newest",
+      "query": "{\"section\":\"newest\",\"page\":1}"
+    },
+    {
+      "title": "Latest",
+      "query": "{\"section\":\"latest\",\"page\":1}"
+    },
+    {
+      "title": "Top read",
+      "query": "{\"section\":\"top_read\",\"page\":1}"
+    },
+    {
+      "title": "All",
+      "query": "{\"section\":\"all\",\"page\":1}"
+    },
+    {
+      "title": "Completed",
+      "query": "{\"section\":\"completed\",\"page\":1}"
+    },
+    {
+      "title": "Ongoing",
+      "query": "{\"section\":\"ongoing\",\"page\":1}"
+    },
+    {
+      "title": "Action",
+      "query": "{\"section\":\"action\",\"page\":1}"
+    },
+    {
+      "title": "Adaptation",
+      "query": "{\"section\":\"adaptation\",\"page\":1}"
+    },
+    {
+      "title": "Adult",
+      "query": "{\"section\":\"adult\",\"page\":1}"
+    },
+    {
+      "title": "Adventure",
+      "query": "{\"section\":\"adventure\",\"page\":1}"
+    },
+    {
+      "title": "Boys Love",
+      "query": "{\"section\":\"boys-love\",\"page\":1}"
+    },
+    {
+      "title": "Childhood friends",
+      "query": "{\"section\":\"childhood-friends\",\"page\":1}"
+    },
+    {
+      "title": "Comedy",
+      "query": "{\"section\":\"comedy\",\"page\":1}"
+    },
+    {
+      "title": "Demons",
+      "query": "{\"section\":\"demons\",\"page\":1}"
+    },
+    {
+      "title": "Doujinshi",
+      "query": "{\"section\":\"doujinshi\",\"page\":1}"
+    },
+    {
+      "title": "Drama",
+      "query": "{\"section\":\"drama\",\"page\":1}"
+    },
+    {
+      "title": "Ecchi",
+      "query": "{\"section\":\"ecchi\",\"page\":1}"
+    },
+    {
+      "title": "Erotica",
+      "query": "{\"section\":\"erotica\",\"page\":1}"
+    },
+    {
+      "title": "Fantasy",
+      "query": "{\"section\":\"fantasy\",\"page\":1}"
+    },
+    {
+      "title": "Full Color",
+      "query": "{\"section\":\"full-color\",\"page\":1}"
+    },
+    {
+      "title": "Gender bender",
+      "query": "{\"section\":\"gender-bender\",\"page\":1}"
+    },
+    {
+      "title": "Harem",
+      "query": "{\"section\":\"harem\",\"page\":1}"
+    },
+    {
+      "title": "Heartwarming",
+      "query": "{\"section\":\"heartwarming\",\"page\":1}"
+    },
+    {
+      "title": "Hentai",
+      "query": "{\"section\":\"hentai\",\"page\":1}"
+    },
+    {
+      "title": "Historical",
+      "query": "{\"section\":\"historical\",\"page\":1}"
+    },
+    {
+      "title": "Isekai",
+      "query": "{\"section\":\"isekai\",\"page\":1}"
+    },
+    {
+      "title": "Josei",
+      "query": "{\"section\":\"josei\",\"page\":1}"
+    },
+    {
+      "title": "Long Strip",
+      "query": "{\"section\":\"long-strip\",\"page\":1}"
+    },
+    {
+      "title": "Magic",
+      "query": "{\"section\":\"magic\",\"page\":1}"
+    },
+    {
+      "title": "Manga",
+      "query": "{\"section\":\"manga\",\"page\":1}"
+    },
+    {
+      "title": "Manhua",
+      "query": "{\"section\":\"manhua\",\"page\":1}"
+    },
+    {
+      "title": "Manhwa",
+      "query": "{\"section\":\"manhwa\",\"page\":1}"
+    },
+    {
+      "title": "Martial arts",
+      "query": "{\"section\":\"martial-arts\",\"page\":1}"
+    },
+    {
+      "title": "Mature",
+      "query": "{\"section\":\"mature\",\"page\":1}"
+    },
+    {
+      "title": "Mecha",
+      "query": "{\"section\":\"mecha\",\"page\":1}"
+    },
+    {
+      "title": "Monsters",
+      "query": "{\"section\":\"monsters\",\"page\":1}"
+    },
+    {
+      "title": "Mystery",
+      "query": "{\"section\":\"mystery\",\"page\":1}"
+    },
+    {
+      "title": "Netorare",
+      "query": "{\"section\":\"netorare\",\"page\":1}"
+    },
+    {
+      "title": "Office Workers",
+      "query": "{\"section\":\"office-workers\",\"page\":1}"
+    },
+    {
+      "title": "One shot",
+      "query": "{\"section\":\"one-shot\",\"page\":1}"
+    },
+    {
+      "title": "Pornographic",
+      "query": "{\"section\":\"pornographic\",\"page\":1}"
+    },
+    {
+      "title": "Psychological",
+      "query": "{\"section\":\"psychological\",\"page\":1}"
+    },
+    {
+      "title": "Reincarnation",
+      "query": "{\"section\":\"reincarnation\",\"page\":1}"
+    },
+    {
+      "title": "Revenge",
+      "query": "{\"section\":\"revenge\",\"page\":1}"
+    },
+    {
+      "title": "Romance",
+      "query": "{\"section\":\"romance\",\"page\":1}"
+    },
+    {
+      "title": "School life",
+      "query": "{\"section\":\"school-life\",\"page\":1}"
+    },
+    {
+      "title": "Shoujo",
+      "query": "{\"section\":\"shoujo\",\"page\":1}"
+    },
+    {
+      "title": "Shounen",
+      "query": "{\"section\":\"shounen\",\"page\":1}"
+    },
+    {
+      "title": "Slice of life",
+      "query": "{\"section\":\"slice-of-life\",\"page\":1}"
+    },
+    {
+      "title": "Sm bdsm",
+      "query": "{\"section\":\"sm-bdsm\",\"page\":1}"
+    },
+    {
+      "title": "Smut",
+      "query": "{\"section\":\"smut\",\"page\":1}"
+    },
+    {
+      "title": "Supernatural",
+      "query": "{\"section\":\"supernatural\",\"page\":1}"
+    },
+    {
+      "title": "Super Power",
+      "query": "{\"section\":\"super-power\",\"page\":1}"
+    },
+    {
+      "title": "Survival",
+      "query": "{\"section\":\"survival\",\"page\":1}"
+    },
+    {
+      "title": "Time Travel",
+      "query": "{\"section\":\"time-travel\",\"page\":1}"
+    },
+    {
+      "title": "Tragedy",
+      "query": "{\"section\":\"tragedy\",\"page\":1}"
+    },
+    {
+      "title": "Transmigration",
+      "query": "{\"section\":\"transmigration\",\"page\":1}"
+    },
+    {
+      "title": "Vampires",
+      "query": "{\"section\":\"vampires\",\"page\":1}"
+    },
+    {
+      "title": "Villainess",
+      "query": "{\"section\":\"villainess\",\"page\":1}"
+    },
+    {
+      "title": "Webtoons",
+      "query": "{\"section\":\"webtoons\",\"page\":1}"
+    },
+    {
+      "title": "Yaoi",
+      "query": "{\"section\":\"yaoi\",\"page\":1}"
+    },
+    {
+      "title": "Yuri",
+      "query": "{\"section\":\"yuri\",\"page\":1}"
+    }
+  ]
 }
