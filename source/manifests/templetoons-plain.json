@@ -1,0 +1,13 @@
+{
+  "server_id": "templetoons",
+  "version": "1.0.0",
+  "file_name": "templetoons.js",
+  "links": {
+    "baseUrl": "https://templecomic.com",
+    "checkUrl": "https://templecomic.com/comics"
+  },
+  "status": "no-adapter-in-archive",
+  "home_sections": [],
+  "js_scrape": "",
+  "tabs": []
+}

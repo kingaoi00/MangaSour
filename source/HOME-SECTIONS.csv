@@ -1,0 +1,612 @@
+﻿source_id,section_id,label,source_url,options_json,scrape_mode,package_zip
+arenascans,popular,Popular Today,,"{""section"": ""popular""}",,packages/arenascans.zip
+arenascans,new_series,New Series,,"{""section"": ""new_series""}",,packages/arenascans.zip
+arenascans,latest_update,Latest Update,,"{""section"": ""latest_update""}",,packages/arenascans.zip
+arenascans,completed,Completed Series,,"{""section"": ""completed""}",,packages/arenascans.zip
+arno,trending,الشائع,,"{""page"": 1, ""section"": ""trending""}",,packages/arno.zip
+asurascans,browse,قوائم الكوميكس,,"[{""section"": ""latest""}, {""section"": ""completed""}, {""section"": ""genre_comedy""}]",,packages/asurascans.zip
+athreascans,latest,الأحدث,,"{""section"": ""latest""}",,packages/athreascans.zip
+athreascans,genre_action,Action,,"{""genre"": ""action"", ""section"": ""genre_action""}",,packages/athreascans.zip
+athreascans,genre_adventure,Adventure,,"{""genre"": ""adventure"", ""section"": ""genre_adventure""}",,packages/athreascans.zip
+athreascans,genre_drama,Drama,,"{""genre"": ""drama"", ""section"": ""genre_drama""}",,packages/athreascans.zip
+athreascans,genre_fantasy,Fantasy,,"{""genre"": ""fantasy"", ""section"": ""genre_fantasy""}",,packages/athreascans.zip
+athreascans,genre_romance,Romance,,"{""genre"": ""romance"", ""section"": ""genre_romance""}",,packages/athreascans.zip
+athreascans,genre_smut,Smut,,"{""genre"": ""smut"", ""section"": ""genre_smut""}",,packages/athreascans.zip
+athreascans,genre_yuri,Yuri,,"{""genre"": ""yuri"", ""section"": ""genre_yuri""}",,packages/athreascans.zip
+athreascans,genre_sci_fi,Sci-fi,,"{""genre"": ""sci-fi"", ""section"": ""genre_sci_fi""}",,packages/athreascans.zip
+athreascans,genre_shoujo_ai,Shoujo Ai,,"{""genre"": ""shoujo-ai"", ""section"": ""genre_shoujo_ai""}",,packages/athreascans.zip
+athreascans,genre_adult,Adult,,"{""genre"": ""adult"", ""section"": ""genre_adult""}",,packages/athreascans.zip
+athreascans,genre_josei,Josei,,"{""genre"": ""josei"", ""section"": ""genre_josei""}",,packages/athreascans.zip
+athreascans,genre_supernatural,Supernatural,,"{""genre"": ""supernatural"", ""section"": ""genre_supernatural""}",,packages/athreascans.zip
+athreascans,genre_mature,Mature,,"{""genre"": ""mature"", ""section"": ""genre_mature""}",,packages/athreascans.zip
+athreascans,genre_ecchi,Ecchi,,"{""genre"": ""ecchi"", ""section"": ""genre_ecchi""}",,packages/athreascans.zip
+athreascans,genre_school_life,School Life,,"{""genre"": ""school-life"", ""section"": ""genre_school_life""}",,packages/athreascans.zip
+athreascans,genre_slice_of_life,Slice of Life,,"{""genre"": ""slice-of-life"", ""section"": ""genre_slice_of_life""}",,packages/athreascans.zip
+athreascans,genre_comedy,Comedy,,"{""genre"": ""comedy"", ""section"": ""genre_comedy""}",,packages/athreascans.zip
+athreascans,genre_historical,Historical,,"{""genre"": ""historical"", ""section"": ""genre_historical""}",,packages/athreascans.zip
+athreascans,genre_isekai,Isekai,,"{""genre"": ""isekai"", ""section"": ""genre_isekai""}",,packages/athreascans.zip
+athreascans,genre_mystery,Mystery,,"{""genre"": ""mystery"", ""section"": ""genre_mystery""}",,packages/athreascans.zip
+athreascans,genre_office_workers,Office Workers,,"{""genre"": ""office-workers"", ""section"": ""genre_office_workers""}",,packages/athreascans.zip
+athreascans,genre_childhood_friends,Childhood Friends,,"{""genre"": ""childhood-friends"", ""section"": ""genre_childhood_friends""}",,packages/athreascans.zip
+azoramanga,latest,أحدث التحديثات,,"{""section"": ""new""}",,packages/azoramanga.zip
+azoramanga,popular,الأكثر شعبية,,"{""section"": ""popular""}",,packages/azoramanga.zip
+cenele,trending,الشائع (الافتراضي),,"{""section"": ""trending""}",,packages/cenele.zip
+cenele,latest,الأحدث,,"{""section"": ""latest""}",,packages/cenele.zip
+cenele,views,الأكثر مشاهدة,,"{""section"": ""views""}",,packages/cenele.zip
+cenele,rating,التقييم,,"{""section"": ""rating""}",,packages/cenele.zip
+cenele,gems,الأكثر تعزيزًا,,"{""section"": ""gems""}",,packages/cenele.zip
+cenele,alphabet,A-Z,,"{""section"": ""alphabet""}",,packages/cenele.zip
+cenele,genre_action,أكشن (تصنيف),,"{""section"": ""genre_action""}",,packages/cenele.zip
+daoscans,updated,آخر التحديثات,,"{""section"": ""updated""}",,packages/daoscans.zip
+daoscans,newest,الأحدث,,"{""section"": ""newest""}",,packages/daoscans.zip
+daoscans,oldest,الأقدم,,"{""section"": ""oldest""}",,packages/daoscans.zip
+daoscans,views,الأكثر مشاهدة,,"{""section"": ""views""}",,packages/daoscans.zip
+daoscans,title,أبجدياً,,"{""section"": ""title""}",,packages/daoscans.zip
+daoscans,ongoing,مستمرة,,"{""section"": ""ongoing""}",,packages/daoscans.zip
+daoscans,completed,مكتملة,,"{""section"": ""completed""}",,packages/daoscans.zip
+daoscans,hiatus,متوقفة مؤقتاً,,"{""section"": ""hiatus""}",,packages/daoscans.zip
+daoscans,manhwa,مانهوا كورية,,"{""section"": ""manhwa""}",,packages/daoscans.zip
+daoscans,manga,مانجا يابانية,,"{""section"": ""manga""}",,packages/daoscans.zip
+daoscans,manhua,مانها صينية,,"{""section"": ""manhua""}",,packages/daoscans.zip
+daoscans,webtoon,ويب تون إنجليزية,,"{""section"": ""webtoon""}",,packages/daoscans.zip
+demonicscans,home,الرئيسية,,"{""section"": ""home""}",,packages/demonicscans.zip
+demonicscans,latest_updates,آخر التحديثات,,"{""page"": 1, ""section"": ""latest_updates""}",,packages/demonicscans.zip
+demonicscans,new_titles,عناوين جديدة,,"{""section"": ""new_titles""}",,packages/demonicscans.zip
+demonicscans,our_translations,ترجماتنا الأخيرة,,"{""section"": ""our_translations""}",,packages/demonicscans.zip
+freewebnovel,novel_lists,Latest Novels,,"{""section"": ""latest_novels""}",,packages/freewebnovel.zip
+freewebnovel,latest_release,Latest Release,,"{""section"": ""latest_release""}",,packages/freewebnovel.zip
+freewebnovel,popular,Most Popular,,"{""section"": ""popular""}",,packages/freewebnovel.zip
+freewebnovel,completed_novels,Completed Novels,,"{""section"": ""completed_novels""}",,packages/freewebnovel.zip
+freewebnovel,latest_release_english,Latest Release — English Novel,,"{""section"": ""latest_release_english""}",,packages/freewebnovel.zip
+freewebnovel,latest_release_chinese,Latest Release — Chinese Novel,,"{""section"": ""latest_release_chinese""}",,packages/freewebnovel.zip
+freewebnovel,popular_completed,Most Popular — Completed,,"{""section"": ""popular_completed""}",,packages/freewebnovel.zip
+galaxynovels,popular,الأكثر شهرة,,"{""section"": ""popular""}",,packages/galaxynovels.zip
+galaxynovels,recent,أضيف حديثًا,,"{""section"": ""recent""}",,packages/galaxynovels.zip
+hivetoons,series,All Series,,"{""page"": 1, ""section"": ""series""}",,packages/hivetoons.zip
+hivetoons,latest_updates,Latest Updates,,"{""section"": ""latest_updates""}",,packages/hivetoons.zip
+hizomanga,latest,أحدث الفصول,,"{""section"": ""latest""}",,packages/hizomanga.zip
+hizomanga,trending,المحتوى الرائج,,"{""section"": ""trending""}",,packages/hizomanga.zip
+hizomanga,complete,القصص المكتملة,,"{""section"": ""complete""}",,packages/hizomanga.zip
+kawaiimanga,popular,الأكثر مشاهدة,,"{""section"": ""popular""}",,packages/kawaiimanga.zip
+kawaiimanga,latest,أحدث المانجا,,"{""section"": ""latest""}",,packages/kawaiimanga.zip
+kawaiimanga,added,أعمال جديدة,,"{""section"": ""added""}",,packages/kawaiimanga.zip
+kencomics,trending,Popular Today,,"{""section"": ""trending""}",,packages/kencomics.zip
+kencomics,latest,Latest Releases,,"{""section"": ""latest""}",,packages/kencomics.zip
+kencomics,completed,Completed,,"{""section"": ""completed""}",,packages/kencomics.zip
+kenmanga,latest,آخر الإصدارات,,"{""section"": ""latest""}",,packages/kenmanga.zip
+kenmanga,browse,تصفح المانجا,,"{""page"": 1, ""section"": ""browse""}",,packages/kenmanga.zip
+kingofshojo,all,All manga (default),,"{""section"": ""all""}",,packages/kingofshojo.zip
+kingofshojo,status-ongoing,Ongoing,,"{""section"": ""status-ongoing""}",,packages/kingofshojo.zip
+kingofshojo,status-completed,Completed,,"{""section"": ""status-completed""}",,packages/kingofshojo.zip
+kingofshojo,status-hiatus,Hiatus,,"{""section"": ""status-hiatus""}",,packages/kingofshojo.zip
+kingofshojo,type-manga,Manga,,"{""section"": ""type-manga""}",,packages/kingofshojo.zip
+kingofshojo,type-manhwa,Manhwa,,"{""section"": ""type-manhwa""}",,packages/kingofshojo.zip
+kingofshojo,type-manhua,Manhua,,"{""section"": ""type-manhua""}",,packages/kingofshojo.zip
+kingofshojo,type-comic,Comic,,"{""section"": ""type-comic""}",,packages/kingofshojo.zip
+kingofshojo,type-novel,Novel,,"{""section"": ""type-novel""}",,packages/kingofshojo.zip
+kingofshojo,order-title,A–Z,,"{""section"": ""order-title""}",,packages/kingofshojo.zip
+kingofshojo,order-titlereverse,Z–A,,"{""section"": ""order-titlereverse""}",,packages/kingofshojo.zip
+kingofshojo,order-update,Recently updated,,"{""section"": ""order-update""}",,packages/kingofshojo.zip
+kingofshojo,order-latest,Recently added,,"{""section"": ""order-latest""}",,packages/kingofshojo.zip
+kingofshojo,order-popular,Popular,,"{""section"": ""order-popular""}",,packages/kingofshojo.zip
+kingofshojo,genre-manga,Genre: Manga,,"{""section"": ""genre-manga""}",,packages/kingofshojo.zip
+kolnovel,popular,الأكثر شعبية,,"{""section"": ""popular""}",,packages/kolnovel.zip
+kolnovel,latest,الأحدث تحديثًا,,"{""section"": ""latest""}",,packages/kolnovel.zip
+kolnovel,japanese,اليابانية,,"{""section"": ""japanese""}",,packages/kolnovel.zip
+kuramanga,popular_today,Popular Today,,"{""section"": ""popular_today""}",,packages/kuramanga.zip
+kuramanga,new_releases,New Releases,,"{""section"": ""new_releases""}",,packages/kuramanga.zip
+lagoonscans,popular,Popular,,"{""section"": ""popular""}",,packages/lagoonscans.zip
+lagoonscans,latest,Latest Update,,"{""section"": ""latest""}",,packages/lagoonscans.zip
+lavascans,latest,الأحدث إضافة,,"{""section"": ""latest""}",,packages/lavascans.zip
+lavascans,popular,الأكثر مشاهدة,,"{""section"": ""popular""}",,packages/lavascans.zip
+lightnovelworld,series_lists,Series Lists (Latest Update),,"{""page"": 1, ""section"": ""series_lists""}",,packages/lightnovelworld.zip
+lightnovelworld,web_novel,Web Novel,,"{""page"": 1, ""section"": ""web_novel""}",,packages/lightnovelworld.zip
+lightnovelworld,action,Action,,"{""page"": 1, ""section"": ""action""}",,packages/lightnovelworld.zip
+manga3asq,relation,العلاقة,,"{""section"": ""relation""}",,packages/manga3asq.zip
+manga3asq,latest,الأحدث,,"{""section"": ""latest""}",,packages/manga3asq.zip
+manga3asq,alphabet,أبجدي,,"{""section"": ""alphabet""}",,packages/manga3asq.zip
+manga3asq,rating,التقييم,,"{""section"": ""rating""}",,packages/manga3asq.zip
+manga3asq,trending,الشائع,,"{""section"": ""trending""}",,packages/manga3asq.zip
+manga3asq,views,الأكثر مشاهدة,,"{""section"": ""views""}",,packages/manga3asq.zip
+manga3asq,genre_action,تصنيف: أكشن,,"{""section"": ""genre_action""}",,packages/manga3asq.zip
+mangabat,home,Home,,"{""section"": ""home""}",,packages/mangabat.zip
+mangabat,newest,Newest,,"{""page"": 1, ""section"": ""newest""}",,packages/mangabat.zip
+mangabat,latest,Latest,,"{""page"": 1, ""section"": ""latest""}",,packages/mangabat.zip
+mangabat,top_read,Top read,,"{""page"": 1, ""section"": ""top_read""}",,packages/mangabat.zip
+mangabat,all,All,,"{""page"": 1, ""section"": ""all""}",,packages/mangabat.zip
+mangabat,completed,Completed,,"{""page"": 1, ""section"": ""completed""}",,packages/mangabat.zip
+mangabat,ongoing,Ongoing,,"{""page"": 1, ""section"": ""ongoing""}",,packages/mangabat.zip
+mangabat,action,Action,,"{""page"": 1, ""section"": ""action""}",,packages/mangabat.zip
+mangabat,adaptation,Adaptation,,"{""page"": 1, ""section"": ""adaptation""}",,packages/mangabat.zip
+mangabat,adult,Adult,,"{""page"": 1, ""section"": ""adult""}",,packages/mangabat.zip
+mangabat,adventure,Adventure,,"{""page"": 1, ""section"": ""adventure""}",,packages/mangabat.zip
+mangabat,boys-love,Boys Love,,"{""page"": 1, ""section"": ""boys-love""}",,packages/mangabat.zip
+mangabat,childhood-friends,Childhood friends,,"{""page"": 1, ""section"": ""childhood-friends""}",,packages/mangabat.zip
+mangabat,comedy,Comedy,,"{""page"": 1, ""section"": ""comedy""}",,packages/mangabat.zip
+mangabat,demons,Demons,,"{""page"": 1, ""section"": ""demons""}",,packages/mangabat.zip
+mangabat,doujinshi,Doujinshi,,"{""page"": 1, ""section"": ""doujinshi""}",,packages/mangabat.zip
+mangabat,drama,Drama,,"{""page"": 1, ""section"": ""drama""}",,packages/mangabat.zip
+mangabat,ecchi,Ecchi,,"{""page"": 1, ""section"": ""ecchi""}",,packages/mangabat.zip
+mangabat,erotica,Erotica,,"{""page"": 1, ""section"": ""erotica""}",,packages/mangabat.zip
+mangabat,fantasy,Fantasy,,"{""page"": 1, ""section"": ""fantasy""}",,packages/mangabat.zip
+mangabat,full-color,Full Color,,"{""page"": 1, ""section"": ""full-color""}",,packages/mangabat.zip
+mangabat,gender-bender,Gender bender,,"{""page"": 1, ""section"": ""gender-bender""}",,packages/mangabat.zip
+mangabat,harem,Harem,,"{""page"": 1, ""section"": ""harem""}",,packages/mangabat.zip
+mangabat,heartwarming,Heartwarming,,"{""page"": 1, ""section"": ""heartwarming""}",,packages/mangabat.zip
+mangabat,hentai,Hentai,,"{""page"": 1, ""section"": ""hentai""}",,packages/mangabat.zip
+mangabat,historical,Historical,,"{""page"": 1, ""section"": ""historical""}",,packages/mangabat.zip
+mangabat,isekai,Isekai,,"{""page"": 1, ""section"": ""isekai""}",,packages/mangabat.zip
+mangabat,josei,Josei,,"{""page"": 1, ""section"": ""josei""}",,packages/mangabat.zip
+mangabat,long-strip,Long Strip,,"{""page"": 1, ""section"": ""long-strip""}",,packages/mangabat.zip
+mangabat,magic,Magic,,"{""page"": 1, ""section"": ""magic""}",,packages/mangabat.zip
+mangabat,manga,Manga,,"{""page"": 1, ""section"": ""manga""}",,packages/mangabat.zip
+mangabat,manhua,Manhua,,"{""page"": 1, ""section"": ""manhua""}",,packages/mangabat.zip
+mangabat,manhwa,Manhwa,,"{""page"": 1, ""section"": ""manhwa""}",,packages/mangabat.zip
+mangabat,martial-arts,Martial arts,,"{""page"": 1, ""section"": ""martial-arts""}",,packages/mangabat.zip
+mangabat,mature,Mature,,"{""page"": 1, ""section"": ""mature""}",,packages/mangabat.zip
+mangabat,mecha,Mecha,,"{""page"": 1, ""section"": ""mecha""}",,packages/mangabat.zip
+mangabat,monsters,Monsters,,"{""page"": 1, ""section"": ""monsters""}",,packages/mangabat.zip
+mangabat,mystery,Mystery,,"{""page"": 1, ""section"": ""mystery""}",,packages/mangabat.zip
+mangabat,netorare,Netorare,,"{""page"": 1, ""section"": ""netorare""}",,packages/mangabat.zip
+mangabat,office-workers,Office Workers,,"{""page"": 1, ""section"": ""office-workers""}",,packages/mangabat.zip
+mangabat,one-shot,One shot,,"{""page"": 1, ""section"": ""one-shot""}",,packages/mangabat.zip
+mangabat,pornographic,Pornographic,,"{""page"": 1, ""section"": ""pornographic""}",,packages/mangabat.zip
+mangabat,psychological,Psychological,,"{""page"": 1, ""section"": ""psychological""}",,packages/mangabat.zip
+mangabat,reincarnation,Reincarnation,,"{""page"": 1, ""section"": ""reincarnation""}",,packages/mangabat.zip
+mangabat,revenge,Revenge,,"{""page"": 1, ""section"": ""revenge""}",,packages/mangabat.zip
+mangabat,romance,Romance,,"{""page"": 1, ""section"": ""romance""}",,packages/mangabat.zip
+mangabat,school-life,School life,,"{""page"": 1, ""section"": ""school-life""}",,packages/mangabat.zip
+mangabat,shoujo,Shoujo,,"{""page"": 1, ""section"": ""shoujo""}",,packages/mangabat.zip
+mangabat,shounen,Shounen,,"{""page"": 1, ""section"": ""shounen""}",,packages/mangabat.zip
+mangabat,slice-of-life,Slice of life,,"{""page"": 1, ""section"": ""slice-of-life""}",,packages/mangabat.zip
+mangabat,sm-bdsm,Sm bdsm,,"{""page"": 1, ""section"": ""sm-bdsm""}",,packages/mangabat.zip
+mangabat,smut,Smut,,"{""page"": 1, ""section"": ""smut""}",,packages/mangabat.zip
+mangabat,supernatural,Supernatural,,"{""page"": 1, ""section"": ""supernatural""}",,packages/mangabat.zip
+mangabat,super-power,Super Power,,"{""page"": 1, ""section"": ""super-power""}",,packages/mangabat.zip
+mangabat,survival,Survival,,"{""page"": 1, ""section"": ""survival""}",,packages/mangabat.zip
+mangabat,time-travel,Time Travel,,"{""page"": 1, ""section"": ""time-travel""}",,packages/mangabat.zip
+mangabat,tragedy,Tragedy,,"{""page"": 1, ""section"": ""tragedy""}",,packages/mangabat.zip
+mangabat,transmigration,Transmigration,,"{""page"": 1, ""section"": ""transmigration""}",,packages/mangabat.zip
+mangabat,vampires,Vampires,,"{""page"": 1, ""section"": ""vampires""}",,packages/mangabat.zip
+mangabat,villainess,Villainess,,"{""page"": 1, ""section"": ""villainess""}",,packages/mangabat.zip
+mangabat,webtoons,Webtoons,,"{""page"": 1, ""section"": ""webtoons""}",,packages/mangabat.zip
+mangabat,yaoi,Yaoi,,"{""page"": 1, ""section"": ""yaoi""}",,packages/mangabat.zip
+mangabat,yuri,Yuri,,"{""page"": 1, ""section"": ""yuri""}",,packages/mangabat.zip
+mangabolt,updates,Recent chapters,,"{""page"": 1, ""section"": ""updates""}",,packages/mangabolt.zip
+mangabolt,directory,Browse manga,,"{""section"": ""directory""}",,packages/mangabolt.zip
+mangack,newest,Newest Manga,,"{""section"": ""newest""}",,packages/mangack.zip
+mangack,latest_updates,Latest Updates,,"{""section"": ""latest_updates""}",,packages/mangack.zip
+mangadar,library,قائمة المانغا,,"{""page"": 1, ""section"": ""library""}",,packages/mangadar.zip
+mangadot,latest-updates,Latest Updates,,"{""section"": ""latest-updates""}",,packages/mangadot.zip
+mangadot,recently-added,Recently Added,,"{""section"": ""recently-added""}",,packages/mangadot.zip
+mangadot,most-tracked,Most Tracked,,"{""section"": ""most-tracked""}",,packages/mangadot.zip
+mangadot,top-rated,Top Rated,,"{""section"": ""top-rated""}",,packages/mangadot.zip
+mangafox,directory,Browse: All,,"{""section"": ""directory""}",,packages/mangafox.zip
+mangafox,updated,Browse: New Updated,,"{""section"": ""updated""}",,packages/mangafox.zip
+mangafox,completed,Browse: Completed,,"{""section"": ""completed""}",,packages/mangafox.zip
+mangafox,ongoing,Browse: Ongoing,,"{""section"": ""ongoing""}",,packages/mangafox.zip
+mangafox,alphabetical,Browse: Alphabetical,,"{""section"": ""alphabetical""}",,packages/mangafox.zip
+mangafox,popularity,Browse: Popularity,,"{""section"": ""popularity""}",,packages/mangafox.zip
+mangafox,rating,Browse: Rating,,"{""section"": ""rating""}",,packages/mangafox.zip
+mangafox,chapters,Browse: Chapters,,"{""section"": ""chapters""}",,packages/mangafox.zip
+mangafox,news,Browse: News,,"{""section"": ""news""}",,packages/mangafox.zip
+mangafox,latest_updates,Latest Updates,,"{""section"": ""latest_updates""}",,packages/mangafox.zip
+mangafox,ranking,Ranking,,"{""section"": ""ranking""}",,packages/mangafox.zip
+mangafree,latest,Latest Manga Updates,,"{""section"": ""latest""}",,packages/mangafree.zip
+mangafree,new_updates,New Manga Updates,,"{""section"": ""new_updates""}",,packages/mangafree.zip
+mangafree,hot_updates,Hot Manga Updates,,"{""section"": ""hot_updates""}",,packages/mangafree.zip
+mangafree,popular,Popular Manga,,"{""section"": ""popular""}",,packages/mangafree.zip
+mangahere,home,الرئيسية,,"{""section"": ""home""}",,packages/mangahere.zip
+mangahere,latest,أحدث التحديثات,,"{""section"": ""latest""}",,packages/mangahere.zip
+mangahere,ranking,الأكثر شعبية / الترتيب,,"{""section"": ""ranking""}",,packages/mangahere.zip
+mangahere,genre_adventure,Adventure,,"{""section"": ""genre_adventure""}",,packages/mangahere.zip
+mangahere,genre_comedy,Comedy,,"{""section"": ""genre_comedy""}",,packages/mangahere.zip
+mangahere,genre_fantasy,Fantasy,,"{""section"": ""genre_fantasy""}",,packages/mangahere.zip
+mangahere,genre_romance,Romance,,"{""section"": ""genre_romance""}",,packages/mangahere.zip
+mangahere,genre_action,Action,,"{""section"": ""genre_action""}",,packages/mangahere.zip
+mangahere,genre_shounen,Shounen,,"{""section"": ""genre_shounen""}",,packages/mangahere.zip
+mangahere,genre_school_life,School Life,,"{""section"": ""genre_school_life""}",,packages/mangahere.zip
+mangahere,genre_seinen,Seinen,,"{""section"": ""genre_seinen""}",,packages/mangahere.zip
+mangahere,genre_slice_of_life,Slice of Life,,"{""section"": ""genre_slice_of_life""}",,packages/mangahere.zip
+mangahub,latest_updates,Latest Updates,,"{""section"": ""latest_updates""}",,packages/mangahub.zip
+mangakakalove,latest,LATEST MANGA,,"{""page"": 1, ""section"": ""latest""}",,packages/mangakakalove.zip
+mangakakalove,hot,HOT MANGA,,"{""page"": 1, ""section"": ""hot""}",,packages/mangakakalove.zip
+mangakakalove,new,NEW MANGA,,"{""page"": 1, ""section"": ""new""}",,packages/mangakakalove.zip
+mangakakalove,completed,COMPLETED MANGA,,"{""page"": 1, ""section"": ""completed""}",,packages/mangakakalove.zip
+mangakatana,home,الرئيسية,,"{""section"": ""home""}",,packages/mangakatana.zip
+mangakatana,latest,الأحدث,,"{""section"": ""latest""}",,packages/mangakatana.zip
+mangakatana,genre-4-koma,4 koma,,"{""section"": ""genre-4-koma""}",,packages/mangakatana.zip
+mangakatana,genre-action,Action,,"{""section"": ""genre-action""}",,packages/mangakatana.zip
+mangakatana,genre-adult,Adult,,"{""section"": ""genre-adult""}",,packages/mangakatana.zip
+mangakatana,genre-adventure,Adventure,,"{""section"": ""genre-adventure""}",,packages/mangakatana.zip
+mangakatana,genre-artbook,Artbook,,"{""section"": ""genre-artbook""}",,packages/mangakatana.zip
+mangakatana,genre-award-winning,Award winning,,"{""section"": ""genre-award-winning""}",,packages/mangakatana.zip
+mangakatana,genre-comedy,Comedy,,"{""section"": ""genre-comedy""}",,packages/mangakatana.zip
+mangakatana,genre-cooking,Cooking,,"{""section"": ""genre-cooking""}",,packages/mangakatana.zip
+mangakatana,genre-doujinshi,Doujinshi,,"{""section"": ""genre-doujinshi""}",,packages/mangakatana.zip
+mangakatana,genre-drama,Drama,,"{""section"": ""genre-drama""}",,packages/mangakatana.zip
+mangakatana,genre-ecchi,Ecchi,,"{""section"": ""genre-ecchi""}",,packages/mangakatana.zip
+mangakatana,genre-erotica,Erotica,,"{""section"": ""genre-erotica""}",,packages/mangakatana.zip
+mangakatana,genre-fantasy,Fantasy,,"{""section"": ""genre-fantasy""}",,packages/mangakatana.zip
+mangakatana,genre-gender-bender,Gender Bender,,"{""section"": ""genre-gender-bender""}",,packages/mangakatana.zip
+mangakatana,genre-gore,Gore,,"{""section"": ""genre-gore""}",,packages/mangakatana.zip
+mangakatana,genre-harem,Harem,,"{""section"": ""genre-harem""}",,packages/mangakatana.zip
+mangakatana,genre-historical,Historical,,"{""section"": ""genre-historical""}",,packages/mangakatana.zip
+mangakatana,genre-horror,Horror,,"{""section"": ""genre-horror""}",,packages/mangakatana.zip
+mangakatana,genre-isekai,Isekai,,"{""section"": ""genre-isekai""}",,packages/mangakatana.zip
+mangakatana,genre-josei,Josei,,"{""section"": ""genre-josei""}",,packages/mangakatana.zip
+mangakatana,genre-manhua,Manhua,,"{""section"": ""genre-manhua""}",,packages/mangakatana.zip
+mangakatana,genre-manhwa,Manhwa,,"{""section"": ""genre-manhwa""}",,packages/mangakatana.zip
+mangakatana,genre-martial-arts,Martial Arts,,"{""section"": ""genre-martial-arts""}",,packages/mangakatana.zip
+mangakatana,genre-mecha,Mecha,,"{""section"": ""genre-mecha""}",,packages/mangakatana.zip
+mangakatana,genre-medical,Medical,,"{""section"": ""genre-medical""}",,packages/mangakatana.zip
+mangakatana,genre-music,Music,,"{""section"": ""genre-music""}",,packages/mangakatana.zip
+mangakatana,genre-mystery,Mystery,,"{""section"": ""genre-mystery""}",,packages/mangakatana.zip
+mangakatana,genre-one-shot,One shot,,"{""section"": ""genre-one-shot""}",,packages/mangakatana.zip
+mangakatana,genre-overpowered-mc,Overpowered MC,,"{""section"": ""genre-overpowered-mc""}",,packages/mangakatana.zip
+mangakatana,genre-psychological,Psychological,,"{""section"": ""genre-psychological""}",,packages/mangakatana.zip
+mangakatana,genre-reincarnation,Reincarnation,,"{""section"": ""genre-reincarnation""}",,packages/mangakatana.zip
+mangakatana,genre-romance,Romance,,"{""section"": ""genre-romance""}",,packages/mangakatana.zip
+mangakatana,genre-school-life,School Life,,"{""section"": ""genre-school-life""}",,packages/mangakatana.zip
+mangakatana,genre-sci-fi,Sci-fi,,"{""section"": ""genre-sci-fi""}",,packages/mangakatana.zip
+mangakatana,genre-seinen,Seinen,,"{""section"": ""genre-seinen""}",,packages/mangakatana.zip
+mangakatana,genre-sexual-violence,Sexual violence,,"{""section"": ""genre-sexual-violence""}",,packages/mangakatana.zip
+mangakatana,genre-shoujo,Shoujo,,"{""section"": ""genre-shoujo""}",,packages/mangakatana.zip
+mangakatana,genre-shoujo-ai,Shoujo Ai,,"{""section"": ""genre-shoujo-ai""}",,packages/mangakatana.zip
+mangakatana,genre-shounen,Shounen,,"{""section"": ""genre-shounen""}",,packages/mangakatana.zip
+mangakatana,genre-shounen-ai,Shounen Ai,,"{""section"": ""genre-shounen-ai""}",,packages/mangakatana.zip
+mangakatana,genre-slice-of-life,Slice of Life,,"{""section"": ""genre-slice-of-life""}",,packages/mangakatana.zip
+mangakatana,genre-sports,Sports,,"{""section"": ""genre-sports""}",,packages/mangakatana.zip
+mangakatana,genre-super-power,Super power,,"{""section"": ""genre-super-power""}",,packages/mangakatana.zip
+mangakatana,genre-supernatural,Supernatural,,"{""section"": ""genre-supernatural""}",,packages/mangakatana.zip
+mangakatana,genre-survival,Survival,,"{""section"": ""genre-survival""}",,packages/mangakatana.zip
+mangakatana,genre-time-travel,Time Travel,,"{""section"": ""genre-time-travel""}",,packages/mangakatana.zip
+mangakatana,genre-tragedy,Tragedy,,"{""section"": ""genre-tragedy""}",,packages/mangakatana.zip
+mangakatana,genre-webtoon,Webtoon,,"{""section"": ""genre-webtoon""}",,packages/mangakatana.zip
+mangakatana,genre-yaoi,Yaoi,,"{""section"": ""genre-yaoi""}",,packages/mangakatana.zip
+mangakatana,genre-yuri,Yuri,,"{""section"": ""genre-yuri""}",,packages/mangakatana.zip
+mangakio,latest,Latest Updates,,"{""section"": ""latest""}",,packages/mangakio.zip
+mangakio,trending_manga,Trending Manga,,"{""section"": ""trending_manga""}",,packages/mangakio.zip
+mangakio,trending_chapters,Hot Chapters,,"{""section"": ""trending_chapters""}",,packages/mangakio.zip
+mangalek,trending,الأكثر تداولًا (Trending),,"{""section"": ""trending""}",,packages/mangalek.zip
+mangalionz,latest_chapters,جديد الفصول,,"{""section"": ""latest_chapters""}",,packages/mangalionz.zip
+manganow,trending,Trending,,"{""section"": ""trending""}",,packages/manganow.zip
+manganow,recommended,Recommended,,"{""section"": ""recommended""}",,packages/manganow.zip
+manganow,latest_updates_home,Latest Updates,,"{""section"": ""latest_updates_home""}",,packages/manganow.zip
+manganow,most_viewed_home,Most Viewed,,"{""section"": ""most_viewed_home""}",,packages/manganow.zip
+manganow,completed_home,Completed,,"{""section"": ""completed_home""}",,packages/manganow.zip
+manganow,latest_updated,Latest Updated,,"{""page"": 1, ""section"": ""latest_updated""}",,packages/manganow.zip
+manganow,new_release,New Release,,"{""page"": 1, ""section"": ""new_release""}",,packages/manganow.zip
+manganow,most_viewed,Most Viewed list,,"{""page"": 1, ""section"": ""most_viewed""}",,packages/manganow.zip
+manganow,completed,Completed list,,"{""page"": 1, ""section"": ""completed""}",,packages/manganow.zip
+manganow,type_manga,Manga,,"{""page"": 1, ""section"": ""type_manga""}",,packages/manganow.zip
+manganow,type_manhua,Manhua,,"{""page"": 1, ""section"": ""type_manhua""}",,packages/manganow.zip
+manganow,type_manhwa,Manhwa,,"{""page"": 1, ""section"": ""type_manhwa""}",,packages/manganow.zip
+manganow,type_oel,Oel,,"{""section"": ""type_oel""}",,packages/manganow.zip
+manganow,type_web_comic,Web-comic,,"{""section"": ""type_web_comic""}",,packages/manganow.zip
+manganow,type_webtoon,Webtoon,,"{""section"": ""type_webtoon""}",,packages/manganow.zip
+mangaread,latest,Latest Manga Updates,,"{""section"": ""latest""}",,packages/mangaread.zip
+mangasid,latest,الأحدث,,"{""section"": ""latest""}",,packages/mangasid.zip
+mangasid,popular,الأكثر شعبية,,"{""section"": ""popular""}",,packages/mangasid.zip
+mangasid,completed,المكتمل,,"{""section"": ""completed""}",,packages/mangasid.zip
+mangasid,genre-drama,دراما,,"{""section"": ""genre:دراما""}",,packages/mangasid.zip
+mangasid,genre-fantasy,خيال,,"{""section"": ""genre:خيال""}",,packages/mangasid.zip
+mangasid,genre-adventure,مغامرة,,"{""section"": ""genre:مغامرة""}",,packages/mangasid.zip
+mangaspark,latest_chapters,جديد الفصول,,"{""section"": ""latest_chapters""}",,packages/mangaspark.zip
+mangatek,latest,الأحدث,,"{""section"": ""latest""}",,packages/mangatek.zip
+mangatek,popular,الأكثر شعبية,,"{""section"": ""popular""}",,packages/mangatek.zip
+mangatek,trending_day,الرائج اليوم,,"{""section"": ""trending_day""}",,packages/mangatek.zip
+mangatek,trending_week,الرائج هذا الأسبوع,,"{""section"": ""trending_week""}",,packages/mangatek.zip
+mangatek,trending_month,الرائج هذا الشهر,,"{""section"": ""trending_month""}",,packages/mangatek.zip
+mangatek,genre_drama,دراما,,"{""section"": ""genre_drama""}",,packages/mangatek.zip
+mangatek,genre_fantasy,خيال,,"{""section"": ""genre_fantasy""}",,packages/mangatek.zip
+mangatek,genre_fantasia,فانتازيا,,"{""section"": ""genre_fantasia""}",,packages/mangatek.zip
+mangatek,genre_adventure,مغامرة,,"{""section"": ""genre_adventure""}",,packages/mangatek.zip
+mangatek,genre_shonen,شونين,,"{""section"": ""genre_shonen""}",,packages/mangatek.zip
+mangatek,genre_mystery,غموض,,"{""section"": ""genre_mystery""}",,packages/mangatek.zip
+mangatek,genre_magic,سحر,,"{""section"": ""genre_magic""}",,packages/mangatek.zip
+mangatek,genre_superpower,قوة خارقة,,"{""section"": ""genre_superpower""}",,packages/mangatek.zip
+mangatek,genre_monsters,وحوش,,"{""section"": ""genre_monsters""}",,packages/mangatek.zip
+mangatek,genre_system,نظام,,"{""section"": ""genre_system""}",,packages/mangatek.zip
+mangatek,genre_reincarnation,تناسخ,,"{""section"": ""genre_reincarnation""}",,packages/mangatek.zip
+mangatek,genre_cultivation,صقل,,"{""section"": ""genre_cultivation""}",,packages/mangatek.zip
+mangatek,genre_murim,موريم,,"{""section"": ""genre_murim""}",,packages/mangatek.zip
+mangatek,genre_revenge,ثأر,,"{""section"": ""genre_revenge""}",,packages/mangatek.zip
+mangatek,genre_harem,حريم,,"{""section"": ""genre_harem""}",,packages/mangatek.zip
+mangatek,genre_angel,ملائكة,,"{""section"": ""genre_angel""}",,packages/mangatek.zip
+mangatime,manga,مانجا,,"{""section"": ""manga""}",,packages/mangatime.zip
+mangatime,manhwa,مانهوا,,"{""section"": ""manhwa""}",,packages/mangatime.zip
+mangatime,manhua,مانها,,"{""section"": ""manhua""}",,packages/mangatime.zip
+mangatime,webtoon,ويب تون,,"{""section"": ""webtoon""}",,packages/mangatime.zip
+mangatime,comic,كوميكس,,"{""section"": ""comic""}",,packages/mangatime.zip
+mangatime,novels,روايات,,"{""section"": ""novels""}",,packages/mangatime.zip
+manhuaus,all,All,,"{""page"": 1, ""section"": ""all""}",,packages/manhuaus.zip
+manhuaus,popular,Popular,,"{""page"": 1, ""section"": ""popular""}",,packages/manhuaus.zip
+manhuaus,latest,Latest,,"{""page"": 1, ""section"": ""latest""}",,packages/manhuaus.zip
+manhuaus,newest,Newest,,"{""page"": 1, ""section"": ""newest""}",,packages/manhuaus.zip
+manhuaus,alphabetical,A–Z,,"{""page"": 1, ""section"": ""alphabetical""}",,packages/manhuaus.zip
+manhuaus,rating,Rating,,"{""page"": 1, ""section"": ""rating""}",,packages/manhuaus.zip
+manhuaus,ongoing,Ongoing,,"{""page"": 1, ""section"": ""ongoing""}",,packages/manhuaus.zip
+manhuaus,completed,Completed,,"{""page"": 1, ""section"": ""completed""}",,packages/manhuaus.zip
+manhuaus,genre:action,Action,,"{""page"": 1, ""section"": ""genre:action""}",,packages/manhuaus.zip
+manhuaus,genre:fantasy,Fantasy,,"{""page"": 1, ""section"": ""genre:fantasy""}",,packages/manhuaus.zip
+manhuaus,genre:adventure,Adventure,,"{""page"": 1, ""section"": ""genre:adventure""}",,packages/manhuaus.zip
+manhuaus,genre:drama,Drama,,"{""page"": 1, ""section"": ""genre:drama""}",,packages/manhuaus.zip
+manhuaus,genre:martial-arts,Martial Arts,,"{""page"": 1, ""section"": ""genre:martial-arts""}",,packages/manhuaus.zip
+manhuaus,genre:shounen,Shounen,,"{""page"": 1, ""section"": ""genre:shounen""}",,packages/manhuaus.zip
+manhuaus,genre:manhwa,Manhwa,,"{""page"": 1, ""section"": ""genre:manhwa""}",,packages/manhuaus.zip
+manhuaus,genre:manhua,Manhua,,"{""page"": 1, ""section"": ""genre:manhua""}",,packages/manhuaus.zip
+manhuaus,genre:comedy,Comedy,,"{""page"": 1, ""section"": ""genre:comedy""}",,packages/manhuaus.zip
+manhuaus,genre:supernatural,Supernatural,,"{""page"": 1, ""section"": ""genre:supernatural""}",,packages/manhuaus.zip
+manhuaus,genre:romance,Romance,,"{""page"": 1, ""section"": ""genre:romance""}",,packages/manhuaus.zip
+manhuaus,genre:historical,Historical,,"{""page"": 1, ""section"": ""genre:historical""}",,packages/manhuaus.zip
+manhuaus,genre:long-strip,Long Strip,,"{""page"": 1, ""section"": ""genre:long-strip""}",,packages/manhuaus.zip
+manhuaus,genre:seinen,Seinen,,"{""page"": 1, ""section"": ""genre:seinen""}",,packages/manhuaus.zip
+manhuaus,genre:harem,Harem,,"{""page"": 1, ""section"": ""genre:harem""}",,packages/manhuaus.zip
+manhuaus,genre:full-color,Full Color,,"{""page"": 1, ""section"": ""genre:full-color""}",,packages/manhuaus.zip
+manhuaus,genre:webtoon,Webtoon,,"{""page"": 1, ""section"": ""genre:webtoon""}",,packages/manhuaus.zip
+manhuaus,genre:manga,Manga,,"{""page"": 1, ""section"": ""genre:manga""}",,packages/manhuaus.zip
+manhuaus,genre:school-life,School Life,,"{""page"": 1, ""section"": ""genre:school-life""}",,packages/manhuaus.zip
+manhuaus,genre:mystery,Mystery,,"{""page"": 1, ""section"": ""genre:mystery""}",,packages/manhuaus.zip
+manhuaus,genre:magic,Magic,,"{""page"": 1, ""section"": ""genre:magic""}",,packages/manhuaus.zip
+manhuaus,genre:horror,Horror,,"{""page"": 1, ""section"": ""genre:horror""}",,packages/manhuaus.zip
+manhuaus,genre:sci-fi,Sci-fi,,"{""page"": 1, ""section"": ""genre:sci-fi""}",,packages/manhuaus.zip
+manhuaus,genre:isekai,Isekai,,"{""page"": 1, ""section"": ""genre:isekai""}",,packages/manhuaus.zip
+manhuaus,genre:reincarnation,Reincarnation,,"{""page"": 1, ""section"": ""genre:reincarnation""}",,packages/manhuaus.zip
+manhuaus,genre:slice-of-life,Slice of Life,,"{""page"": 1, ""section"": ""genre:slice-of-life""}",,packages/manhuaus.zip
+manhuaus,genre:psychological,Psychological,,"{""page"": 1, ""section"": ""genre:psychological""}",,packages/manhuaus.zip
+manhuaus,genre:web-comic,Web Comic,,"{""page"": 1, ""section"": ""genre:web-comic""}",,packages/manhuaus.zip
+manhuaus,genre:mangatoon,mangatoon,,"{""page"": 1, ""section"": ""genre:mangatoon""}",,packages/manhuaus.zip
+manhuaus,genre:tragedy,Tragedy,,"{""page"": 1, ""section"": ""genre:tragedy""}",,packages/manhuaus.zip
+manhuaus,genre:ecchi,Ecchi,,"{""page"": 1, ""section"": ""genre:ecchi""}",,packages/manhuaus.zip
+manhuaus,genre:comic,Comic,,"{""page"": 1, ""section"": ""genre:comic""}",,packages/manhuaus.zip
+manhuaus,genre:adaptation,Adaptation,,"{""page"": 1, ""section"": ""genre:adaptation""}",,packages/manhuaus.zip
+manhuaus,genre:webtoons,Webtoons,,"{""page"": 1, ""section"": ""genre:webtoons""}",,packages/manhuaus.zip
+manhuaus,genre:super-power,Super power,,"{""page"": 1, ""section"": ""genre:super-power""}",,packages/manhuaus.zip
+manhuaus,genre:office-workers,Office workers,,"{""page"": 1, ""section"": ""genre:office-workers""}",,packages/manhuaus.zip
+manhuaus,genre:cartoon,Cartoon,,"{""page"": 1, ""section"": ""genre:cartoon""}",,packages/manhuaus.zip
+manhuaus,genre:system,System,,"{""page"": 1, ""section"": ""genre:system""}",,packages/manhuaus.zip
+manhuaus,genre:mature,Mature,,"{""page"": 1, ""section"": ""genre:mature""}",,packages/manhuaus.zip
+manhuaus,genre:thriller,Thriller,,"{""page"": 1, ""section"": ""genre:thriller""}",,packages/manhuaus.zip
+mknov,home,قوائم المكتبة,,"[{""label"": ""الروايات الجديدة"", ""section"": ""newest""}, {""label"": ""الأكثر مشاهدة"", ""section"": ""views""}]",,packages/mknov.zip
+mtl-novel,popular,Popular,,"{""section"": ""popular""}",,packages/mtl-novel.zip
+novelping,hot,Trending,,"{""section"": ""hot""}",,packages/novelping.zip
+novelping,updates,Latest updates,,"{""section"": ""updates""}",,packages/novelping.zip
+novelping,popular,Popular,,"{""section"": ""popular""}",,packages/novelping.zip
+novelping,complete,Completed,,"{""section"": ""complete""}",,packages/novelping.zip
+novelping,genre-action,Action,,"{""section"": ""genre/action""}",,packages/novelping.zip
+novelping,genre-adult,Adult,,"{""section"": ""genre/adult""}",,packages/novelping.zip
+novelping,genre-adventure,Adventure,,"{""section"": ""genre/adventure""}",,packages/novelping.zip
+novelping,genre-comedy,Comedy,,"{""section"": ""genre/comedy""}",,packages/novelping.zip
+novelping,genre-drama,Drama,,"{""section"": ""genre/drama""}",,packages/novelping.zip
+novelping,genre-eastern,Eastern,,"{""section"": ""genre/eastern""}",,packages/novelping.zip
+novelping,genre-ecchi,Ecchi,,"{""section"": ""genre/ecchi""}",,packages/novelping.zip
+novelping,genre-fan-fiction,Fan-fiction,,"{""section"": ""genre/fan-fiction""}",,packages/novelping.zip
+novelping,genre-fantasy,Fantasy,,"{""section"": ""genre/fantasy""}",,packages/novelping.zip
+novelping,genre-game,Game,,"{""section"": ""genre/game""}",,packages/novelping.zip
+novelping,genre-gender-bender,Gender bender,,"{""section"": ""genre/gender-bender""}",,packages/novelping.zip
+novelping,genre-general,General,,"{""section"": ""genre/general""}",,packages/novelping.zip
+novelping,genre-harem,Harem,,"{""section"": ""genre/harem""}",,packages/novelping.zip
+novelping,genre-historical,Historical,,"{""section"": ""genre/historical""}",,packages/novelping.zip
+novelping,genre-horror,Horror,,"{""section"": ""genre/horror""}",,packages/novelping.zip
+novelping,genre-isekai,Isekai,,"{""section"": ""genre/isekai""}",,packages/novelping.zip
+novelping,genre-josei,Josei,,"{""section"": ""genre/josei""}",,packages/novelping.zip
+novelping,genre-lgbt+,Lgbt+,,"{""section"": ""genre/lgbt+""}",,packages/novelping.zip
+novelping,genre-litrpg,Litrpg,,"{""section"": ""genre/litrpg""}",,packages/novelping.zip
+novelping,genre-magic,Magic,,"{""section"": ""genre/magic""}",,packages/novelping.zip
+novelping,genre-magical-realism,Magical realism,,"{""section"": ""genre/magical-realism""}",,packages/novelping.zip
+novelping,genre-martial-arts,Martial arts,,"{""section"": ""genre/martial-arts""}",,packages/novelping.zip
+novelping,genre-mature,Mature,,"{""section"": ""genre/mature""}",,packages/novelping.zip
+novelping,genre-mecha,Mecha,,"{""section"": ""genre/mecha""}",,packages/novelping.zip
+novelping,genre-military,Military,,"{""section"": ""genre/military""}",,packages/novelping.zip
+novelping,genre-movies,Movies,,"{""section"": ""genre/movies""}",,packages/novelping.zip
+novelping,genre-mystery,Mystery,,"{""section"": ""genre/mystery""}",,packages/novelping.zip
+novelping,genre-psychological,Psychological,,"{""section"": ""genre/psychological""}",,packages/novelping.zip
+novelping,genre-realistic,Realistic,,"{""section"": ""genre/realistic""}",,packages/novelping.zip
+novelping,genre-reincarnation,Reincarnation,,"{""section"": ""genre/reincarnation""}",,packages/novelping.zip
+novelping,genre-romance,Romance,,"{""section"": ""genre/romance""}",,packages/novelping.zip
+novelping,genre-school-life,School life,,"{""section"": ""genre/school-life""}",,packages/novelping.zip
+novelping,genre-sci-fi,Sci-fi,,"{""section"": ""genre/sci-fi""}",,packages/novelping.zip
+novelping,genre-seinen,Seinen,,"{""section"": ""genre/seinen""}",,packages/novelping.zip
+novelping,genre-shoujo,Shoujo,,"{""section"": ""genre/shoujo""}",,packages/novelping.zip
+novelping,genre-shoujo-ai,Shoujo ai,,"{""section"": ""genre/shoujo-ai""}",,packages/novelping.zip
+novelping,genre-shounen,Shounen,,"{""section"": ""genre/shounen""}",,packages/novelping.zip
+novelping,genre-shounen-ai,Shounen ai,,"{""section"": ""genre/shounen-ai""}",,packages/novelping.zip
+novelping,genre-slice-of-life,Slice of life,,"{""section"": ""genre/slice-of-life""}",,packages/novelping.zip
+novelping,genre-smut,Smut,,"{""section"": ""genre/smut""}",,packages/novelping.zip
+novelping,genre-sports,Sports,,"{""section"": ""genre/sports""}",,packages/novelping.zip
+novelping,genre-supernatural,Supernatural,,"{""section"": ""genre/supernatural""}",,packages/novelping.zip
+novelping,genre-system,System,,"{""section"": ""genre/system""}",,packages/novelping.zip
+novelping,genre-thriller,Thriller,,"{""section"": ""genre/thriller""}",,packages/novelping.zip
+novelping,genre-tragedy,Tragedy,,"{""section"": ""genre/tragedy""}",,packages/novelping.zip
+novelping,genre-urban,Urban,,"{""section"": ""genre/urban""}",,packages/novelping.zip
+novelping,genre-wuxia,Wuxia,,"{""section"": ""genre/wuxia""}",,packages/novelping.zip
+novelping,genre-xianxia,Xianxia,,"{""section"": ""genre/xianxia""}",,packages/novelping.zip
+novelping,genre-xuanhuan,Xuanhuan,,"{""section"": ""genre/xuanhuan""}",,packages/novelping.zip
+novelping,genre-yaoi,Yaoi,,"{""section"": ""genre/yaoi""}",,packages/novelping.zip
+novelping,genre-yuri,Yuri,,"{""section"": ""genre/yuri""}",,packages/novelping.zip
+omna,all,قائمة المانجا,,"{""section"": ""all""}",,packages/omna.zip
+omna,action,أكشن,,"{""cat"": 1, ""section"": ""category""}",,packages/omna.zip
+omna,adventure,مغامرة,,"{""cat"": 2, ""section"": ""category""}",,packages/omna.zip
+omna,comedy,كوميدي,,"{""cat"": 3, ""section"": ""category""}",,packages/omna.zip
+omna,demons,شياطين,,"{""cat"": 4, ""section"": ""category""}",,packages/omna.zip
+omna,drama,دراما,,"{""cat"": 5, ""section"": ""category""}",,packages/omna.zip
+omna,ecchi,إيتشي,,"{""cat"": 6, ""section"": ""category""}",,packages/omna.zip
+omna,fantasy,خيال,,"{""cat"": 7, ""section"": ""category""}",,packages/omna.zip
+omna,sexual-deviation,انحراف جنسي,,"{""cat"": 8, ""section"": ""category""}",,packages/omna.zip
+omna,harem,حريم,,"{""cat"": 9, ""section"": ""category""}",,packages/omna.zip
+omna,historical,تاريخي,,"{""cat"": 10, ""section"": ""category""}",,packages/omna.zip
+omna,horror,رعب,,"{""cat"": 11, ""section"": ""category""}",,packages/omna.zip
+omna,josei,جوسي,,"{""cat"": 12, ""section"": ""category""}",,packages/omna.zip
+omna,martial-arts,فنون قتالية,,"{""cat"": 13, ""section"": ""category""}",,packages/omna.zip
+omna,mature,ناضج,,"{""cat"": 14, ""section"": ""category""}",,packages/omna.zip
+omna,mecha,ميكا,,"{""cat"": 15, ""section"": ""category""}",,packages/omna.zip
+omna,mystery,غموض,,"{""cat"": 16, ""section"": ""category""}",,packages/omna.zip
+omna,one-shot,وان شوت,,"{""cat"": 17, ""section"": ""category""}",,packages/omna.zip
+omna,psychological,نفسي,,"{""cat"": 18, ""section"": ""category""}",,packages/omna.zip
+omna,romance,رومنسي,,"{""cat"": 19, ""section"": ""category""}",,packages/omna.zip
+omna,school-life,حياة مدرسية,,"{""cat"": 20, ""section"": ""category""}",,packages/omna.zip
+omna,sci-fi,خيال علمي,,"{""cat"": 21, ""section"": ""category""}",,packages/omna.zip
+omna,seinen,سينين,,"{""cat"": 22, ""section"": ""category""}",,packages/omna.zip
+omna,shoujo,شوجو,,"{""cat"": 23, ""section"": ""category""}",,packages/omna.zip
+omna,shoujo-ai,شوجو أي,,"{""cat"": 24, ""section"": ""category""}",,packages/omna.zip
+omna,shounen,شونين,,"{""cat"": 25, ""section"": ""category""}",,packages/omna.zip
+omna,shounen-ai,شونين أي,,"{""cat"": 26, ""section"": ""category""}",,packages/omna.zip
+omna,slice-of-life,شريحة من الحياة,,"{""cat"": 27, ""section"": ""category""}",,packages/omna.zip
+omna,sports,رياضة,,"{""cat"": 28, ""section"": ""category""}",,packages/omna.zip
+omna,supernatural,خارق للطبيعة,,"{""cat"": 29, ""section"": ""category""}",,packages/omna.zip
+omna,tragedy,مأساة,,"{""cat"": 30, ""section"": ""category""}",,packages/omna.zip
+omna,vampires,مصاصي الدماء,,"{""cat"": 31, ""section"": ""category""}",,packages/omna.zip
+omna,magic,سحر,,"{""cat"": 32, ""section"": ""category""}",,packages/omna.zip
+omna,webtoon,ويب تون,,"{""cat"": 35, ""section"": ""category""}",,packages/omna.zip
+omna,doujinshi,دوجينشي,,"{""cat"": 36, ""section"": ""category""}",,packages/omna.zip
+omna,alphabet-other,#,,"{""alpha"": ""Other"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-a,A,,"{""alpha"": ""A"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-b,B,,"{""alpha"": ""B"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-c,C,,"{""alpha"": ""C"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-d,D,,"{""alpha"": ""D"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-e,E,,"{""alpha"": ""E"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-f,F,,"{""alpha"": ""F"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-g,G,,"{""alpha"": ""G"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-h,H,,"{""alpha"": ""H"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-i,I,,"{""alpha"": ""I"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-j,J,,"{""alpha"": ""J"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-k,K,,"{""alpha"": ""K"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-l,L,,"{""alpha"": ""L"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-m,M,,"{""alpha"": ""M"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-n,N,,"{""alpha"": ""N"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-o,O,,"{""alpha"": ""O"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-p,P,,"{""alpha"": ""P"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-q,Q,,"{""alpha"": ""Q"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-r,R,,"{""alpha"": ""R"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-s,S,,"{""alpha"": ""S"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-t,T,,"{""alpha"": ""T"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-u,U,,"{""alpha"": ""U"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-v,V,,"{""alpha"": ""V"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-w,W,,"{""alpha"": ""W"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-x,X,,"{""alpha"": ""X"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-y,Y,,"{""alpha"": ""Y"", ""section"": ""alpha""}",,packages/omna.zip
+omna,alphabet-z,Z,,"{""alpha"": ""Z"", ""section"": ""alpha""}",,packages/omna.zip
+procomic,popular_manga,أعمال مانغا ومانهوا شائعة,,"{""section"": ""popular_manga""}",,packages/procomic.zip
+procomic,popular_novels,روايات شائعة,,"{""section"": ""popular_novels""}",,packages/procomic.zip
+procomic,latest_updates,آخر التحديثات,,"{""section"": ""latest_updates""}",,packages/procomic.zip
+procomic,seasonal,سلاسل الموسم (الخيار الافتراضي: أسبوع),,"{""section"": ""seasonal""}",,packages/procomic.zip
+procomic,recently_added,أضيف حديثًا,,"{""section"": ""recently_added""}",,packages/procomic.zip
+qimanga,browse,Browse,,"{""section"": ""browse""}",,packages/qimanga.zip
+qimanga,type-manga,Manga,,"{""section"": ""type-manga""}",,packages/qimanga.zip
+qimanga,status-completed,Completed,,"{""section"": ""status-completed""}",,packages/qimanga.zip
+realmnovel,latest,آخر التحديثات,,"{""section"": ""latest""}",,packages/realmnovel.zip
+rocksmanga,home,الصفحة الرئيسية,,"{""section"": ""home""}",,packages/rocksmanga.zip
+rocksmanga,recently-updated,أحدث التحديثات,,"{""section"": ""recently-updated""}",,packages/rocksmanga.zip
+rocksmanga,new-manga,مانجا جديدة,,"{""section"": ""new-manga""}",,packages/rocksmanga.zip
+rokari,popular,Popular,,"{""section"": ""popular""}",,packages/rokari.zip
+rokari,latest,Newest,,"{""section"": ""latest""}",,packages/rokari.zip
+rokari,updates,Latest updates,,"{""section"": ""updates""}",,packages/rokari.zip
+stellarsaber,manga,مانجا,,"{""page"": 1, ""section"": ""manga""}",,packages/stellarsaber.zip
+stellarsaber,popular,الأعلى تقييمًا / رائج,,"{""page"": 1, ""section"": ""popular""}",,packages/stellarsaber.zip
+stellarsaber,latest_updates,آخر التحديثات,,"{""page"": 1, ""section"": ""latest_updates""}",,packages/stellarsaber.zip
+sunovels,popular,أشهر الروايات,,"{""section"": ""popular""}",,packages/sunovels.zip
+sunovels,category_thriller,روايات إثارة,,"{""section"": ""category_thriller""}",,packages/sunovels.zip
+sunovels,category_japanese,روايات يابانية,,"{""section"": ""category_japanese""}",,packages/sunovels.zip
+sunovels,category_korean,روايات كورية,,"{""section"": ""category_korean""}",,packages/sunovels.zip
+sunovels,status_completed,مكتمل,,"{""section"": ""status_completed""}",,packages/sunovels.zip
+sunovels,status_new,جديد,,"{""section"": ""status_new""}",,packages/sunovels.zip
+sunovels,status_ongoing,مستمر,,"{""section"": ""status_ongoing""}",,packages/sunovels.zip
+teamx,catalog,قائمة المانجا,,"{""page"": 1, ""section"": ""catalog""}",,packages/teamx.zip
+thunderscans,latest,Latest Comics,,"{""section"": ""latest""}",,packages/thunderscans.zip
+thunderscans,popular,Popular Comics,,"{""section"": ""popular""}",,packages/thunderscans.zip
+thunderscans,completed,Completed,,"{""section"": ""completed""}",,packages/thunderscans.zip
+thunderscans,ongoing,Ongoing,,"{""section"": ""ongoing""}",,packages/thunderscans.zip
+thunderscans,hiatus,Hiatus,,"{""section"": ""hiatus""}",,packages/thunderscans.zip
+thunderscans,manga,Manga,,"{""section"": ""manga""}",,packages/thunderscans.zip
+thunderscans,manhwa,Manhwa,,"{""section"": ""manhwa""}",,packages/thunderscans.zip
+thunderscans,manhua,Manhua,,"{""section"": ""manhua""}",,packages/thunderscans.zip
+thunderscans,comic,Comics,,"{""section"": ""comic""}",,packages/thunderscans.zip
+thunderscans,novel,Novels,,"{""section"": ""novel""}",,packages/thunderscans.zip
+violetmanga,popular,Popular,,"{""section"": ""popular""}",,packages/violetmanga.zip
+violetmanga,latest,Latest,,"{""section"": ""latest""}",,packages/violetmanga.zip
+violetmanga,completed,Completed,,"{""section"": ""completed""}",,packages/violetmanga.zip
+violetmanga,type-manga,Manga,,"{""section"": ""type-manga""}",,packages/violetmanga.zip
+violetmanga,type-manhwa,Manhwa,,"{""section"": ""type-manhwa""}",,packages/violetmanga.zip
+violetmanga,type-novel,Novel,,"{""section"": ""type-novel""}",,packages/violetmanga.zip
+vortexscans,popular,Popular Today,,"{""section"": ""popular""}",,packages/vortexscans.zip
+vortexscans,latest-updates,Latest Updates,,"{""section"": ""latest-updates""}",,packages/vortexscans.zip
+vortexscans,completed-series,Completed Series,,"{""section"": ""completed-series""}",,packages/vortexscans.zip
+vortexscans,series-index,Series Index,,"{""page"": 1, ""section"": ""series-index""}",,packages/vortexscans.zip
+weebcentral,latest_updates,Latest Updates,,"{""section"": ""latest_updates""}",,packages/weebcentral.zip
+weebcentral,hot_updates,Hot Updates,,"{""section"": ""hot_updates""}",,packages/weebcentral.zip
+wtrlab,catalog,Novel List,,"{""page"": 1, ""section"": ""catalog""}",,packages/wtrlab.zip
+wtrlab,trending,Trending,,"{""section"": ""trending""}",,packages/wtrlab.zip
+wuxiaworld,all_novels,All Novels,,"{""section"": ""all_novels""}",,packages/wuxiaworld.zip
+wuxiaworld,popular,Popular Right Now,,"{""section"": ""popular""}",,packages/wuxiaworld.zip
+wuxiaworld,latest_releases,Latest Releases,,"{""section"": ""latest_releases""}",,packages/wuxiaworld.zip
+wuxiaworld,weekly_rankings,Weekly Rankings,,"{""section"": ""weekly_rankings""}",,packages/wuxiaworld.zip
+wuxiaworld,latest_updates,Latest Chapter Updates,,"{""section"": ""latest_updates""}",,packages/wuxiaworld.zip
+hentai18,latest,Latest updates,,"{""section"": ""latest""}",,packages/hentai18.zip
+hentai18,top,Top / most viewed,,"{""section"": ""top""}",,packages/hentai18.zip
+hentai18,completed,Completed,,"{""section"": ""completed""}",,packages/hentai18.zip
+hentai18,manga,Manga,,"{""section"": ""manga""}",,packages/hentai18.zip
+hentai18,manhwa,Manhwa,,"{""section"": ""manhwa""}",,packages/hentai18.zip
+hentai18,doujinshi,Doujinshi,,"{""section"": ""doujinshi""}",,packages/hentai18.zip
+hentai18,raw,Manhwa Raw,,"{""section"": ""raw""}",,packages/hentai18.zip
+manga18me,latest,Latest (home),,"{""section"": ""latest""}",,packages/manga18me.zip
+manga18me,completed-latest,Completed — Latest,,"{""section"": ""completed-latest""}",,packages/manga18me.zip
+manga18me,completed-alphabet,Completed — A-Z,,"{""section"": ""completed-alphabet""}",,packages/manga18me.zip
+manga18me,completed-rating,Completed — Rating,,"{""section"": ""completed-rating""}",,packages/manga18me.zip
+manga18me,completed-trending,Completed — Trending,,"{""section"": ""completed-trending""}",,packages/manga18me.zip
+manga18me,adult-latest,Adult — Latest,,"{""section"": ""adult-latest""}",,packages/manga18me.zip
+manga18me,adult-alphabet,Adult — A-Z,,"{""section"": ""adult-alphabet""}",,packages/manga18me.zip
+manga18me,adult-rating,Adult — Rating,,"{""section"": ""adult-rating""}",,packages/manga18me.zip
+manga18me,adult-trending,Adult — Trending,,"{""section"": ""adult-trending""}",,packages/manga18me.zip
+manga18me,josei-latest,Josei — Latest,,"{""section"": ""josei-latest""}",,packages/manga18me.zip
+manga18me,josei-alphabet,Josei — A-Z,,"{""section"": ""josei-alphabet""}",,packages/manga18me.zip
+manga18me,josei-rating,Josei — Rating,,"{""section"": ""josei-rating""}",,packages/manga18me.zip
+manga18me,josei-trending,Josei — Trending,,"{""section"": ""josei-trending""}",,packages/manga18me.zip
+arabmanhwa,all,كل الأعمال,,"{""section"": ""all""}",,packages/arabmanhwa.zip
+arabmanhwa,new,الأحدث إضافة,,"{""section"": ""new""}",,packages/arabmanhwa.zip
+arabmanhwa,popular,الأكثر مشاهدة,,"{""section"": ""popular""}",,packages/arabmanhwa.zip
+arabmanhwa,trending,الرائج,,"{""section"": ""trending""}",,packages/arabmanhwa.zip
+arabmanhwa,rating,الأعلى تقييمًا,,"{""section"": ""rating""}",,packages/arabmanhwa.zip
+arabmanhwa,alphabet,أبجديًا,,"{""section"": ""alphabet""}",,packages/arabmanhwa.zip
+arabmanhwa,ongoing,مستمرة,,"{""section"": ""ongoing""}",,packages/arabmanhwa.zip
+arabmanhwa,completed,مكتملة,,"{""section"": ""completed""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%a8%d8%af%d9%88%d9%86-%d8%ad%d8%ac%d8%a8,بدون حجب,,"{""section"": ""genre:%d8%a8%d8%af%d9%88%d9%86-%d8%ad%d8%ac%d8%a8""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d9%85%d9%8a%d9%84%d9%81,ميلف,,"{""section"": ""genre:%d9%85%d9%8a%d9%84%d9%81""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d9%85%d8%ad%d8%a7%d8%b1%d9%85,محارم,,"{""section"": ""genre:%d9%85%d8%ad%d8%a7%d8%b1%d9%85""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d9%85%d9%84%d9%88%d9%86,ملون,,"{""section"": ""genre:%d9%85%d9%84%d9%88%d9%86""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%af%d8%b1%d8%a7%d9%85%d8%a7,دراما,,"{""section"": ""genre:%d8%af%d8%b1%d8%a7%d9%85%d8%a7""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%ac%d9%86%d8%b3-%d8%b4%d8%b1%d8%ac%d9%8a,جنس شرجي,,"{""section"": ""genre:%d8%ac%d9%86%d8%b3-%d8%b4%d8%b1%d8%ac%d9%8a""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%b1%d9%88%d9%85%d8%a7%d9%86%d8%b3%d9%8a,رومانسي,,"{""section"": ""genre:%d8%b1%d9%88%d9%85%d8%a7%d9%86%d8%b3%d9%8a""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%a7%d8%ba%d8%aa%d8%b5%d8%a7%d8%a8,اغتصاب,,"{""section"": ""genre:%d8%a7%d8%ba%d8%aa%d8%b5%d8%a7%d8%a8""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%ac%d9%86%d8%b3-%d8%ac%d9%85%d8%a7%d8%b9%d9%8a,جنس جماعي,,"{""section"": ""genre:%d8%ac%d9%86%d8%b3-%d8%ac%d9%85%d8%a7%d8%b9%d9%8a""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%ae%d9%8a%d8%a7%d9%86%d8%a9,خيانة,,"{""section"": ""genre:%d8%ae%d9%8a%d8%a7%d9%86%d8%a9""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%a5%d8%b0%d9%84%d8%a7%d9%84,إذلال,,"{""section"": ""genre:%d8%a5%d8%b0%d9%84%d8%a7%d9%84""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%a7%d8%a8%d8%aa%d8%b2%d8%a7%d8%b2,ابتزاز,,"{""section"": ""genre:%d8%a7%d8%a8%d8%aa%d8%b2%d8%a7%d8%b2""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%ad%d8%b1%d9%8a%d9%85,حريم,,"{""section"": ""genre:%d8%ad%d8%b1%d9%8a%d9%85""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d9%85%d9%83%d8%a7%d9%86-%d8%b9%d8%a7%d9%85,مكان عام,,"{""section"": ""genre:%d9%85%d9%83%d8%a7%d9%86-%d8%b9%d8%a7%d9%85""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%b7%d8%a7%d9%84%d8%a8%d8%a9-%d9%85%d8%af%d8%b1%d8%b3%d8%a9,طالبة مدرسة,,"{""section"": ""genre:%d8%b7%d8%a7%d9%84%d8%a8%d8%a9-%d9%85%d8%af%d8%b1%d8%b3%d8%a9""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%ad%d9%85%d9%84,حمل,,"{""section"": ""genre:%d8%ad%d9%85%d9%84""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%aa%d8%ad%d9%83%d9%85-%d8%a8%d8%a7%d9%84%d8%b9%d9%82%d9%84,تحكم بالعقل,,"{""section"": ""genre:%d8%aa%d8%ad%d9%83%d9%85-%d8%a8%d8%a7%d9%84%d8%b9%d9%82%d9%84""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d9%81%d9%88%d8%aa%d8%a7,فوتا,,"{""section"": ""genre:%d9%81%d9%88%d8%aa%d8%a7""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%a3%d9%84%d8%b9%d8%a7%d8%a8-%d8%ac%d9%86%d8%b3%d9%8a%d8%a9,ألعاب جنسية,,"{""section"": ""genre:%d8%a3%d9%84%d8%b9%d8%a7%d8%a8-%d8%ac%d9%86%d8%b3%d9%8a%d8%a9""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%a8%d8%b4%d8%b1%d8%a9-%d8%b3%d9%85%d8%b1%d8%a7%d8%a1,بشرة سمراء,,"{""section"": ""genre:%d8%a8%d8%b4%d8%b1%d8%a9-%d8%b3%d9%85%d8%b1%d8%a7%d8%a1""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d9%85%d8%af%d8%b1%d8%b3%d9%8a,مدرسي,,"{""section"": ""genre:%d9%85%d8%af%d8%b1%d8%b3%d9%8a""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d9%8a%d8%a7%d9%88%d9%8a,ياوي,,"{""section"": ""genre:%d9%8a%d8%a7%d9%88%d9%8a""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%a7%d8%ab%d8%af%d8%a7%d8%a1-%d9%83%d8%a8%d9%8a%d8%b1%d8%a9,اثداء كبيرة,,"{""section"": ""genre:%d8%a7%d8%ab%d8%af%d8%a7%d8%a1-%d9%83%d8%a8%d9%8a%d8%b1%d8%a9""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%ae%d9%8a%d8%a7%d9%84,خيال,,"{""section"": ""genre:%d8%ae%d9%8a%d8%a7%d9%84""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%b4%d9%88%d8%aa%d8%a7,شوتا,,"{""section"": ""genre:%d8%b4%d9%88%d8%aa%d8%a7""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%a7%d8%b3%d8%aa%d8%b9%d8%a8%d8%a7%d8%af,استعباد,,"{""section"": ""genre:%d8%a7%d8%b3%d8%aa%d8%b9%d8%a8%d8%a7%d8%af""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%ac%d9%86%d8%b3-%d8%a8%d8%a7%d9%84%d9%82%d8%af%d9%85,جنس بالقدم,,"{""section"": ""genre:%d8%ac%d9%86%d8%b3-%d8%a8%d8%a7%d9%84%d9%82%d8%af%d9%85""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%ac%d9%86%d8%b3-%d9%81%d9%85%d9%88%d9%8a,جنس فموي,,"{""section"": ""genre:%d8%ac%d9%86%d8%b3-%d9%81%d9%85%d9%88%d9%8a""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%aa%d8%b5%d9%88%d9%8a%d8%b1,تصوير,,"{""section"": ""genre:%d8%aa%d8%b5%d9%88%d9%8a%d8%b1""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%a7%d8%b3%d8%aa%d9%85%d9%86%d8%a7%d8%a1,استمناء,,"{""section"": ""genre:%d8%a7%d8%b3%d8%aa%d9%85%d9%86%d8%a7%d8%a1""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d9%84%d9%88%d9%84%d9%8a,لولي,,"{""section"": ""genre:%d9%84%d9%88%d9%84%d9%8a""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%aa%d8%b9%d8%a7%d8%a8%d9%8a%d8%b1-%d9%85%d9%86%d8%ad%d8%b1%d9%81%d8%a9,تعابير منحرفة,,"{""section"": ""genre:%d8%aa%d8%b9%d8%a7%d8%a8%d9%8a%d8%b1-%d9%85%d9%86%d8%ad%d8%b1%d9%81%d8%a9""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d9%8a%d9%88%d8%b1%d9%8a,يوري,,"{""section"": ""genre:%d9%8a%d9%88%d8%b1%d9%8a""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%ac%d9%86%d8%b3-%d8%a8%d8%a7%d9%84%d8%ab%d8%af%d9%8a,جنس بالثدي,,"{""section"": ""genre:%d8%ac%d9%86%d8%b3-%d8%a8%d8%a7%d9%84%d8%ab%d8%af%d9%8a""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d9%88%d9%86-%d8%a8%d9%8a%d8%b3,ون بيس,,"{""section"": ""genre:%d9%88%d9%86-%d8%a8%d9%8a%d8%b3""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d9%85%d8%a7%d9%86%d9%87%d9%88%d8%a7,مانهوا,,"{""section"": ""genre:%d9%85%d8%a7%d9%86%d9%87%d9%88%d8%a7""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%b7%d8%a7%d9%84%d8%a8-%7c-%d8%b7%d8%a7%d9%84%d8%a8%d8%a9,طالب | طالبة,,"{""section"": ""genre:%d8%b7%d8%a7%d9%84%d8%a8-%7c-%d8%b7%d8%a7%d9%84%d8%a8%d8%a9""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d9%86%d8%a7%d8%b1%d9%88%d8%aa%d9%88,ناروتو,,"{""section"": ""genre:%d9%86%d8%a7%d8%b1%d9%88%d8%aa%d9%88""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%ae%d8%a7%d8%af%d9%85%d8%a9,خادمة,,"{""section"": ""genre:%d8%ae%d8%a7%d8%af%d9%85%d8%a9""}",,packages/arabmanhwa.zip
+arabmanhwa,genre:%d8%aa%d8%b1%d8%a7%d8%a8,تراب,,"{""section"": ""genre:%d8%aa%d8%b1%d8%a7%d8%a8""}",,packages/arabmanhwa.zip

@@ -1,0 +1,586 @@
+{
+  "server_id": "mangakatana",
+  "version": 1,
+  "file_name": "mangakatana.js",
+  "links": {
+    "baseUrl": "https://mangakatana.com",
+    "checkUrl": "https://mangakatana.com/latest"
+  },
+  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://mangakatana.com\";\n  var HEADERS = JSON.stringify({\"User-Agent\":\"Mozilla/5.0\",\"Accept\":\"text/html\"});\n  function ok(data){ return {success:true,data:data}; }\n  function fail(error){ return {success:false,error:String(error)}; }\n  function text(el){ return el ? (el.textContent || \"\").replace(/\\s+/g,\" \").trim() : \"\"; }\n  function abs(url){ try { return new URL(url,BASE).href; } catch(e) { return url || \"\"; } }\n  function getHtml(url){\n    var raw = window.HikariBridge.nativeHttpGet(url, HEADERS);\n    if (typeof raw === \"string\") return raw;\n    if (raw && typeof raw.body === \"string\") return raw.body;\n    if (raw && typeof raw.data === \"string\") return raw.data;\n    throw new Error(\"تعذر قراءة استجابة HTML العامة\");\n  }\n  function doc(url){ return new DOMParser().parseFromString(getHtml(url),\"text/html\"); }\n  function card(item){\n    var a=item.querySelector(\".text h3.title a, .title a\");\n    var cover=item.querySelector(\".wrap_img img\");\n    var summary=item.querySelector(\".summary\");\n    var status=item.querySelector(\".status\");\n    return {title:text(a),url:a?abs(a.getAttribute(\"href\")):\"\",cover:cover?abs(cover.getAttribute(\"src\")||cover.getAttribute(\"lazy-src\")):\"\",status:text(status),summary:text(summary),chapters:Array.prototype.map.call(item.querySelectorAll(\".chapter a\"),function(x){return {title:text(x),url:abs(x.getAttribute(\"href\"))};})};\n  }\n  function cards(url){ var d=doc(url); return Array.prototype.map.call(d.querySelectorAll(\".item\"),card).filter(function(x){return x.title&&x.url;}); }\n  var HOME_SECTIONS = [\n    {id:\"home\",label:\"الرئيسية\",options:{section:\"home\"}},\n    {id:\"latest\",label:\"الأحدث\",options:{section:\"latest\"}},\n    {id:\"genre-4-koma\",label:\"4 koma\",options:{section:\"genre-4-koma\"}},\n    {id:\"genre-action\",label:\"Action\",options:{section:\"genre-action\"}},\n    {id:\"genre-adult\",label:\"Adult\",options:{section:\"genre-adult\"}},\n    {id:\"genre-adventure\",label:\"Adventure\",options:{section:\"genre-adventure\"}},\n    {id:\"genre-artbook\",label:\"Artbook\",options:{section:\"genre-artbook\"}},\n    {id:\"genre-award-winning\",label:\"Award winning\",options:{section:\"genre-award-winning\"}},\n    {id:\"genre-comedy\",label:\"Comedy\",options:{section:\"genre-comedy\"}},\n    {id:\"genre-cooking\",label:\"Cooking\",options:{section:\"genre-cooking\"}},\n    {id:\"genre-doujinshi\",label:\"Doujinshi\",options:{section:\"genre-doujinshi\"}},\n    {id:\"genre-drama\",label:\"Drama\",options:{section:\"genre-drama\"}},\n    {id:\"genre-ecchi\",label:\"Ecchi\",options:{section:\"genre-ecchi\"}},\n    {id:\"genre-erotica\",label:\"Erotica\",options:{section:\"genre-erotica\"}},\n    {id:\"genre-fantasy\",label:\"Fantasy\",options:{section:\"genre-fantasy\"}},\n    {id:\"genre-gender-bender\",label:\"Gender Bender\",options:{section:\"genre-gender-bender\"}},\n    {id:\"genre-gore\",label:\"Gore\",options:{section:\"genre-gore\"}},\n    {id:\"genre-harem\",label:\"Harem\",options:{section:\"genre-harem\"}},\n    {id:\"genre-historical\",label:\"Historical\",options:{section:\"genre-historical\"}},\n    {id:\"genre-horror\",label:\"Horror\",options:{section:\"genre-horror\"}},\n    {id:\"genre-isekai\",label:\"Isekai\",options:{section:\"genre-isekai\"}},\n    {id:\"genre-josei\",label:\"Josei\",options:{section:\"genre-josei\"}},\n    {id:\"genre-manhua\",label:\"Manhua\",options:{section:\"genre-manhua\"}},\n    {id:\"genre-manhwa\",label:\"Manhwa\",options:{section:\"genre-manhwa\"}},\n    {id:\"genre-martial-arts\",label:\"Martial Arts\",options:{section:\"genre-martial-arts\"}},\n    {id:\"genre-mecha\",label:\"Mecha\",options:{section:\"genre-mecha\"}},\n    {id:\"genre-medical\",label:\"Medical\",options:{section:\"genre-medical\"}},\n    {id:\"genre-music\",label:\"Music\",options:{section:\"genre-music\"}},\n    {id:\"genre-mystery\",label:\"Mystery\",options:{section:\"genre-mystery\"}},\n    {id:\"genre-one-shot\",label:\"One shot\",options:{section:\"genre-one-shot\"}},\n    {id:\"genre-overpowered-mc\",label:\"Overpowered MC\",options:{section:\"genre-overpowered-mc\"}},\n    {id:\"genre-psychological\",label:\"Psychological\",options:{section:\"genre-psychological\"}},\n    {id:\"genre-reincarnation\",label:\"Reincarnation\",options:{section:\"genre-reincarnation\"}},\n    {id:\"genre-romance\",label:\"Romance\",options:{section:\"genre-romance\"}},\n    {id:\"genre-school-life\",label:\"School Life\",options:{section:\"genre-school-life\"}},\n    {id:\"genre-sci-fi\",label:\"Sci-fi\",options:{section:\"genre-sci-fi\"}},\n    {id:\"genre-seinen\",label:\"Seinen\",options:{section:\"genre-seinen\"}},\n    {id:\"genre-sexual-violence\",label:\"Sexual violence\",options:{section:\"genre-sexual-violence\"}},\n    {id:\"genre-shoujo\",label:\"Shoujo\",options:{section:\"genre-shoujo\"}},\n    {id:\"genre-shoujo-ai\",label:\"Shoujo Ai\",options:{section:\"genre-shoujo-ai\"}},\n    {id:\"genre-shounen\",label:\"Shounen\",options:{section:\"genre-shounen\"}},\n    {id:\"genre-shounen-ai\",label:\"Shounen Ai\",options:{section:\"genre-shounen-ai\"}},\n    {id:\"genre-slice-of-life\",label:\"Slice of Life\",options:{section:\"genre-slice-of-life\"}},\n    {id:\"genre-sports\",label:\"Sports\",options:{section:\"genre-sports\"}},\n    {id:\"genre-super-power\",label:\"Super power\",options:{section:\"genre-super-power\"}},\n    {id:\"genre-supernatural\",label:\"Supernatural\",options:{section:\"genre-supernatural\"}},\n    {id:\"genre-survival\",label:\"Survival\",options:{section:\"genre-survival\"}},\n    {id:\"genre-time-travel\",label:\"Time Travel\",options:{section:\"genre-time-travel\"}},\n    {id:\"genre-tragedy\",label:\"Tragedy\",options:{section:\"genre-tragedy\"}},\n    {id:\"genre-webtoon\",label:\"Webtoon\",options:{section:\"genre-webtoon\"}},\n    {id:\"genre-yaoi\",label:\"Yaoi\",options:{section:\"genre-yaoi\"}},\n    {id:\"genre-yuri\",label:\"Yuri\",options:{section:\"genre-yuri\"}}\n  ];\n  function getHomeSections(){ return HOME_SECTIONS; }\n  function homeUrl(options){\n    options=options||{};\n    var page=options.page==null?1:Number(options.page);\n    if(page!==1) throw new Error(\"صيغة صفحات الترقيم لم يتم التحقق منها؛ المتاح حاليًا الصفحة الأولى فقط\");\n    var section=options.section||\"home\";\n    if(section===\"home\") return BASE+\"/\";\n    if(section===\"latest\") return BASE+\"/latest\";\n    if(section.indexOf(\"genre-\")===0) return BASE+\"/genre/\"+section.slice(6);\n    throw new Error(\"قسم القائمة غير معروف\");\n  }\n  function scrapeHome(options){ try{return ok(cards(homeUrl(options)));}catch(e){return fail(e.message);} }\n  function scrapeSearch(query){ try{if(!query)return fail(\"أدخل عبارة البحث\"); return ok(cards(BASE+\"/?search=\"+encodeURIComponent(query)));}catch(e){return fail(e.message);} }\n  function scrapeDetails(url){\n    try{\n      var d=doc(abs(url)); var title=text(d.querySelector(\"h1\"));\n      var description=d.querySelector(\".desc\");\n      var items=Array.prototype.map.call(d.querySelectorAll(\"table tr\"),function(tr){var a=tr.querySelector(\"a[href]\");return a?{title:text(a),url:abs(a.getAttribute(\"href\")),date:text(tr.querySelector(\"td:last-child\"))}:null;}).filter(Boolean);\n      var cover=d.querySelector(\".cover img, .media .wrap_img img\");\n      if(!title) title=text(d.querySelector(\".title\"));\n      if(!title)return fail(\"لم يعثر على عنوان السلسلة في صفحة التفاصيل\");\n      var author=Array.prototype.map.call(d.querySelectorAll(\"a[href*='/author/']\"),text).filter(Boolean);\n      var genres=Array.prototype.map.call(d.querySelectorAll(\"a[href*='/genre/']\"),text).filter(Boolean);\n      return ok({contentType:\"image\",title:title,url:abs(url),cover:cover?abs(cover.getAttribute(\"src\")||cover.getAttribute(\"lazy-src\")):\"\",description:text(description),authors:author,genres:genres,status:text(d.querySelector(\".status\")),chapters:items});\n    }catch(e){return fail(e.message);}\n  }\n  function scrapeChapters(url){\n    try{var d=doc(abs(url));var rows=Array.prototype.map.call(d.querySelectorAll(\"table tr\"),function(tr){var a=tr.querySelector(\"a[href]\");return a?{title:text(a),url:abs(a.getAttribute(\"href\")),date:text(tr.querySelector(\"td:last-child\"))}:null;}).filter(Boolean);if(!rows.length)return fail(\"لم يعثر على قائمة الفصول المطابقة في صفحة التفاصيل\");return ok({contentType:\"image\",chapters:rows});}catch(e){return fail(e.message);}\n  }\n  function scrapePages(url){\n    try{var d=doc(abs(url));var imgs=Array.prototype.map.call(d.querySelectorAll(\"#imgs .wrap_img img\"),function(img){var src=img.getAttribute(\"src\")||img.getAttribute(\"data-src\")||img.getAttribute(\"lazy-src\");return src&&src!==\"#\"?{url:abs(src),index:img.parentElement&&img.parentElement.id||\"\"}:null;}).filter(Boolean);if(!imgs.length)return fail(\"صفحة الفصل العامة تعرض عناصر #imgs و#pageN لكن عناوين الصور غير موجودة في HTML المستلم؛ لم يتم تخمين روابطها أو محاولة تجاوز آلية التحميل.\");return ok({contentType:\"image\",pages:imgs});}catch(e){return fail(e.message);}\n  }\n  return {scrapeHome:scrapeHome,getHomeSections:getHomeSections,scrapeSearch:scrapeSearch,scrapeDetails:scrapeDetails,scrapeChapters:scrapeChapters,scrapePages:scrapePages};\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n\n/* HIKARI_ADVANCED_ENGINE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper || Scraper.__hikariAdvancedV1) return;\n\n  var RATING_ONLY_RE = /^(?:10(?:\\.0)?|[0-9](?:\\.\\d{1,2})?)$/;\n  var GLUED_RATING_RE = /^(10(?:\\.0)?|[0-9]\\.\\d{1,2})(?=\\s*[A-Za-z\\u0600-\\u06FF])/;\n  var JUNK_IMG_PATH_RE = /(?:^|\\/)(?:avatar|avatars|logo|favicon|discord|spinner|loading|placeholder|pixel|blank|badge)(?:[/_.-]|$)/i;\n  var JUNK_LINK_RE = /^(?:#|javascript:|mailto:|tel:)/i;\n  var FULL_RES_KEYS = [\"original_url\", \"full_url\", \"high_res_url\", \"raw_url\", \"hd_url\", \"original\", \"full\"];\n  var PRIMARY_IMG_KEYS = [\"url\", \"img_url\", \"src\", \"image\", \"page\"];\n\n  function cleanText(v) {\n    return String(v == null ? \"\" : v)\n      .replace(/<[^>]+>/g, \" \")\n      .replace(/&nbsp;/gi, \" \")\n      .replace(/&amp;/gi, \"&\")\n      .replace(/&quot;/gi, '\"')\n      .replace(/&#39;|&apos;/gi, \"'\")\n      .replace(/\\s+/g, \" \")\n      .trim();\n  }\n\n  function splitTitleAndRating(raw) {\n    var s = cleanText(raw);\n    if (!s) return { title: \"\", rating: \"\" };\n    if (RATING_ONLY_RE.test(s)) return { title: \"\", rating: s };\n    var m = s.match(GLUED_RATING_RE);\n    if (m) return { title: s.slice(m[0].length).trim(), rating: m[1] };\n    return { title: s, rating: \"\" };\n  }\n\n  function isValidHttpUrl(u) {\n    return typeof u === \"string\" && /^https?:\\/\\//i.test(u.trim());\n  }\n\n  function isUsefulPageImage(u) {\n    if (!isValidHttpUrl(u)) return false;\n    var pathOnly = u.split(\"?\")[0].split(\"#\")[0];\n    return !JUNK_IMG_PATH_RE.test(pathOnly);\n  }\n\n  function isBetterTitle(nextTitle, curTitle) {\n    if (!nextTitle) return false;\n    if (!curTitle) return true;\n    var nextIsNum = RATING_ONLY_RE.test(nextTitle);\n    var curIsNum = RATING_ONLY_RE.test(curTitle);\n    if (curIsNum && !nextIsNum) return true;\n    if (!curIsNum && nextIsNum) return false;\n    return nextTitle.length > curTitle.length;\n  }\n\n  function normalizeItems(items) {\n    if (!Array.isArray(items)) return items;\n    var byUrl = Object.create(null);\n    var order = [];\n    for (var i = 0; i < items.length; i++) {\n      var item = items[i];\n      if (!item || typeof item !== \"object\") continue;\n      var url = typeof item.url === \"string\" ? item.url.trim() : \"\";\n      if (!url || JUNK_LINK_RE.test(url)) continue;\n      var copy = {};\n      for (var k in item) {\n        if (Object.prototype.hasOwnProperty.call(item, k)) copy[k] = item[k];\n      }\n      var parsed = splitTitleAndRating(copy.title || copy.name || \"\");\n      copy.title = parsed.title;\n      if (!copy.rating && parsed.rating) copy.rating = parsed.rating;\n      if (!copy.cover && typeof copy.image === \"string\") copy.cover = copy.image;\n      if (!copy.latestChapter && (copy.chapter || copy.lastChapter)) {\n        copy.latestChapter = cleanText(copy.chapter || copy.lastChapter);\n      }\n      if (typeof copy.cover === \"string\" && copy.cover.indexOf(\"data:image\") === 0) copy.cover = \"\";\n\n      var existing = byUrl[url];\n      if (!existing) {\n        byUrl[url] = copy;\n        order.push(copy);\n      } else {\n        if (!existing.cover && copy.cover) existing.cover = copy.cover;\n        if (!existing.rating && copy.rating) existing.rating = copy.rating;\n        if (!existing.latestChapter && copy.latestChapter) existing.latestChapter = copy.latestChapter;\n        if (isBetterTitle(copy.title, existing.title)) existing.title = copy.title;\n      }\n    }\n    return order.filter(function (x) { return Boolean(x.url && (x.title || x.rating)); });\n  }\n\n  function normalizeChapters(chapters) {\n    if (!Array.isArray(chapters)) return chapters;\n    var byUrl = Object.create(null);\n    var order = [];\n    for (var i = 0; i < chapters.length; i++) {\n      var ch = chapters[i];\n      if (!ch || typeof ch !== \"object\") continue;\n      var url = typeof ch.url === \"string\" ? ch.url.trim() : \"\";\n      if (!url || JUNK_LINK_RE.test(url)) continue;\n      var copy = {};\n      for (var k in ch) {\n        if (Object.prototype.hasOwnProperty.call(ch, k)) copy[k] = ch[k];\n      }\n      copy.title = cleanText(copy.title || copy.name || \"\");\n      var existing = byUrl[url];\n      if (!existing) {\n        byUrl[url] = copy;\n        order.push(copy);\n      } else if ((!existing.title && copy.title) || (copy.title && copy.title.length > existing.title.length)) {\n        existing.title = copy.title;\n      }\n    }\n    return order;\n  }\n\n  function pickBestPageUrl(entry) {\n    if (typeof entry === \"string\") return entry.trim();\n    if (!entry || typeof entry !== \"object\") return \"\";\n    var i, val;\n    for (i = 0; i < FULL_RES_KEYS.length; i++) {\n      val = entry[FULL_RES_KEYS[i]];\n      if (isValidHttpUrl(val)) return val.trim();\n    }\n    for (i = 0; i < PRIMARY_IMG_KEYS.length; i++) {\n      val = entry[PRIMARY_IMG_KEYS[i]];\n      if (isValidHttpUrl(val)) return val.trim();\n    }\n    return \"\";\n  }\n\n  function normalizePages(pages) {\n    if (!Array.isArray(pages)) return pages;\n    var seen = Object.create(null);\n    var out = [];\n    for (var i = 0; i < pages.length; i++) {\n      var raw = pages[i];\n      var bestUrl = pickBestPageUrl(raw);\n      if (!bestUrl || !isUsefulPageImage(bestUrl) || seen[bestUrl]) continue;\n      seen[bestUrl] = true;\n      if (raw && typeof raw === \"object\") {\n        var copy = {};\n        for (var k in raw) {\n          if (Object.prototype.hasOwnProperty.call(raw, k)) copy[k] = raw[k];\n        }\n        copy.url = bestUrl;\n        out.push(copy);\n      } else {\n        out.push({ url: bestUrl });\n      }\n    }\n    return out;\n  }\n\n  function enhanceResult(methodName, res) {\n    if (!res || typeof res !== \"object\" || !res.success || !res.data || typeof res.data !== \"object\") return res;\n    var d = res.data;\n    if (methodName === \"scrapeHome\" || methodName === \"scrapeSearch\") {\n      if (Array.isArray(d.items)) d.items = normalizeItems(d.items);\n      if (Array.isArray(d.results)) d.results = normalizeItems(d.results);\n      if (Array.isArray(d.latestChapters)) d.latestChapters = normalizeChapters(d.latestChapters);\n    } else if (methodName === \"scrapeDetails\") {\n      if (typeof d.title === \"string\") {\n        var parsed = splitTitleAndRating(d.title);\n        if (parsed.title) d.title = parsed.title;\n        if (!d.rating && parsed.rating) d.rating = parsed.rating;\n      }\n      if (typeof d.description === \"string\") d.description = cleanText(d.description);\n      if (Array.isArray(d.chapters)) d.chapters = normalizeChapters(d.chapters);\n    } else if (methodName === \"scrapeChapters\") {\n      if (Array.isArray(d.chapters)) d.chapters = normalizeChapters(d.chapters);\n    } else if (methodName === \"scrapePages\") {\n      if (Array.isArray(d.pages)) d.pages = normalizePages(d.pages);\n      if (Array.isArray(d.images)) d.images = normalizePages(d.images);\n    }\n    return res;\n  }\n\n  function wrapMethod(name) {\n    var orig = Scraper[name];\n    if (typeof orig !== \"function\") return;\n    Scraper[name] = function () {\n      var out;\n      try {\n        out = orig.apply(this, arguments);\n      } catch (err) {\n        return { success: false, error: String((err && err.message) || err) };\n      }\n      if (out && typeof out.then === \"function\") {\n        return out.then(\n          function (res) { return enhanceResult(name, res); },\n          function (err) { return { success: false, error: String((err && err.message) || err) }; }\n        );\n      }\n      return enhanceResult(name, out);\n    };\n  }\n\n  [\"scrapeHome\", \"scrapeSearch\", \"scrapeDetails\", \"scrapeChapters\", \"scrapePages\"].forEach(wrapMethod);\n  Scraper.__hikariAdvancedV1 = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "home",
+      "label": "الرئيسية",
+      "options": {
+        "section": "home"
+      }
+    },
+    {
+      "id": "latest",
+      "label": "الأحدث",
+      "options": {
+        "section": "latest"
+      }
+    },
+    {
+      "id": "genre-4-koma",
+      "label": "4 koma",
+      "options": {
+        "section": "genre-4-koma"
+      }
+    },
+    {
+      "id": "genre-action",
+      "label": "Action",
+      "options": {
+        "section": "genre-action"
+      }
+    },
+    {
+      "id": "genre-adult",
+      "label": "Adult",
+      "options": {
+        "section": "genre-adult"
+      }
+    },
+    {
+      "id": "genre-adventure",
+      "label": "Adventure",
+      "options": {
+        "section": "genre-adventure"
+      }
+    },
+    {
+      "id": "genre-artbook",
+      "label": "Artbook",
+      "options": {
+        "section": "genre-artbook"
+      }
+    },
+    {
+      "id": "genre-award-winning",
+      "label": "Award winning",
+      "options": {
+        "section": "genre-award-winning"
+      }
+    },
+    {
+      "id": "genre-comedy",
+      "label": "Comedy",
+      "options": {
+        "section": "genre-comedy"
+      }
+    },
+    {
+      "id": "genre-cooking",
+      "label": "Cooking",
+      "options": {
+        "section": "genre-cooking"
+      }
+    },
+    {
+      "id": "genre-doujinshi",
+      "label": "Doujinshi",
+      "options": {
+        "section": "genre-doujinshi"
+      }
+    },
+    {
+      "id": "genre-drama",
+      "label": "Drama",
+      "options": {
+        "section": "genre-drama"
+      }
+    },
+    {
+      "id": "genre-ecchi",
+      "label": "Ecchi",
+      "options": {
+        "section": "genre-ecchi"
+      }
+    },
+    {
+      "id": "genre-erotica",
+      "label": "Erotica",
+      "options": {
+        "section": "genre-erotica"
+      }
+    },
+    {
+      "id": "genre-fantasy",
+      "label": "Fantasy",
+      "options": {
+        "section": "genre-fantasy"
+      }
+    },
+    {
+      "id": "genre-gender-bender",
+      "label": "Gender Bender",
+      "options": {
+        "section": "genre-gender-bender"
+      }
+    },
+    {
+      "id": "genre-gore",
+      "label": "Gore",
+      "options": {
+        "section": "genre-gore"
+      }
+    },
+    {
+      "id": "genre-harem",
+      "label": "Harem",
+      "options": {
+        "section": "genre-harem"
+      }
+    },
+    {
+      "id": "genre-historical",
+      "label": "Historical",
+      "options": {
+        "section": "genre-historical"
+      }
+    },
+    {
+      "id": "genre-horror",
+      "label": "Horror",
+      "options": {
+        "section": "genre-horror"
+      }
+    },
+    {
+      "id": "genre-isekai",
+      "label": "Isekai",
+      "options": {
+        "section": "genre-isekai"
+      }
+    },
+    {
+      "id": "genre-josei",
+      "label": "Josei",
+      "options": {
+        "section": "genre-josei"
+      }
+    },
+    {
+      "id": "genre-manhua",
+      "label": "Manhua",
+      "options": {
+        "section": "genre-manhua"
+      }
+    },
+    {
+      "id": "genre-manhwa",
+      "label": "Manhwa",
+      "options": {
+        "section": "genre-manhwa"
+      }
+    },
+    {
+      "id": "genre-martial-arts",
+      "label": "Martial Arts",
+      "options": {
+        "section": "genre-martial-arts"
+      }
+    },
+    {
+      "id": "genre-mecha",
+      "label": "Mecha",
+      "options": {
+        "section": "genre-mecha"
+      }
+    },
+    {
+      "id": "genre-medical",
+      "label": "Medical",
+      "options": {
+        "section": "genre-medical"
+      }
+    },
+    {
+      "id": "genre-music",
+      "label": "Music",
+      "options": {
+        "section": "genre-music"
+      }
+    },
+    {
+      "id": "genre-mystery",
+      "label": "Mystery",
+      "options": {
+        "section": "genre-mystery"
+      }
+    },
+    {
+      "id": "genre-one-shot",
+      "label": "One shot",
+      "options": {
+        "section": "genre-one-shot"
+      }
+    },
+    {
+      "id": "genre-overpowered-mc",
+      "label": "Overpowered MC",
+      "options": {
+        "section": "genre-overpowered-mc"
+      }
+    },
+    {
+      "id": "genre-psychological",
+      "label": "Psychological",
+      "options": {
+        "section": "genre-psychological"
+      }
+    },
+    {
+      "id": "genre-reincarnation",
+      "label": "Reincarnation",
+      "options": {
+        "section": "genre-reincarnation"
+      }
+    },
+    {
+      "id": "genre-romance",
+      "label": "Romance",
+      "options": {
+        "section": "genre-romance"
+      }
+    },
+    {
+      "id": "genre-school-life",
+      "label": "School Life",
+      "options": {
+        "section": "genre-school-life"
+      }
+    },
+    {
+      "id": "genre-sci-fi",
+      "label": "Sci-fi",
+      "options": {
+        "section": "genre-sci-fi"
+      }
+    },
+    {
+      "id": "genre-seinen",
+      "label": "Seinen",
+      "options": {
+        "section": "genre-seinen"
+      }
+    },
+    {
+      "id": "genre-sexual-violence",
+      "label": "Sexual violence",
+      "options": {
+        "section": "genre-sexual-violence"
+      }
+    },
+    {
+      "id": "genre-shoujo",
+      "label": "Shoujo",
+      "options": {
+        "section": "genre-shoujo"
+      }
+    },
+    {
+      "id": "genre-shoujo-ai",
+      "label": "Shoujo Ai",
+      "options": {
+        "section": "genre-shoujo-ai"
+      }
+    },
+    {
+      "id": "genre-shounen",
+      "label": "Shounen",
+      "options": {
+        "section": "genre-shounen"
+      }
+    },
+    {
+      "id": "genre-shounen-ai",
+      "label": "Shounen Ai",
+      "options": {
+        "section": "genre-shounen-ai"
+      }
+    },
+    {
+      "id": "genre-slice-of-life",
+      "label": "Slice of Life",
+      "options": {
+        "section": "genre-slice-of-life"
+      }
+    },
+    {
+      "id": "genre-sports",
+      "label": "Sports",
+      "options": {
+        "section": "genre-sports"
+      }
+    },
+    {
+      "id": "genre-super-power",
+      "label": "Super power",
+      "options": {
+        "section": "genre-super-power"
+      }
+    },
+    {
+      "id": "genre-supernatural",
+      "label": "Supernatural",
+      "options": {
+        "section": "genre-supernatural"
+      }
+    },
+    {
+      "id": "genre-survival",
+      "label": "Survival",
+      "options": {
+        "section": "genre-survival"
+      }
+    },
+    {
+      "id": "genre-time-travel",
+      "label": "Time Travel",
+      "options": {
+        "section": "genre-time-travel"
+      }
+    },
+    {
+      "id": "genre-tragedy",
+      "label": "Tragedy",
+      "options": {
+        "section": "genre-tragedy"
+      }
+    },
+    {
+      "id": "genre-webtoon",
+      "label": "Webtoon",
+      "options": {
+        "section": "genre-webtoon"
+      }
+    },
+    {
+      "id": "genre-yaoi",
+      "label": "Yaoi",
+      "options": {
+        "section": "genre-yaoi"
+      }
+    },
+    {
+      "id": "genre-yuri",
+      "label": "Yuri",
+      "options": {
+        "section": "genre-yuri"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "الرئيسية",
+      "query": "{\"section\":\"home\"}"
+    },
+    {
+      "title": "الأحدث",
+      "query": "{\"section\":\"latest\"}"
+    },
+    {
+      "title": "4 koma",
+      "query": "{\"section\":\"genre-4-koma\"}"
+    },
+    {
+      "title": "Action",
+      "query": "{\"section\":\"genre-action\"}"
+    },
+    {
+      "title": "Adult",
+      "query": "{\"section\":\"genre-adult\"}"
+    },
+    {
+      "title": "Adventure",
+      "query": "{\"section\":\"genre-adventure\"}"
+    },
+    {
+      "title": "Artbook",
+      "query": "{\"section\":\"genre-artbook\"}"
+    },
+    {
+      "title": "Award winning",
+      "query": "{\"section\":\"genre-award-winning\"}"
+    },
+    {
+      "title": "Comedy",
+      "query": "{\"section\":\"genre-comedy\"}"
+    },
+    {
+      "title": "Cooking",
+      "query": "{\"section\":\"genre-cooking\"}"
+    },
+    {
+      "title": "Doujinshi",
+      "query": "{\"section\":\"genre-doujinshi\"}"
+    },
+    {
+      "title": "Drama",
+      "query": "{\"section\":\"genre-drama\"}"
+    },
+    {
+      "title": "Ecchi",
+      "query": "{\"section\":\"genre-ecchi\"}"
+    },
+    {
+      "title": "Erotica",
+      "query": "{\"section\":\"genre-erotica\"}"
+    },
+    {
+      "title": "Fantasy",
+      "query": "{\"section\":\"genre-fantasy\"}"
+    },
+    {
+      "title": "Gender Bender",
+      "query": "{\"section\":\"genre-gender-bender\"}"
+    },
+    {
+      "title": "Gore",
+      "query": "{\"section\":\"genre-gore\"}"
+    },
+    {
+      "title": "Harem",
+      "query": "{\"section\":\"genre-harem\"}"
+    },
+    {
+      "title": "Historical",
+      "query": "{\"section\":\"genre-historical\"}"
+    },
+    {
+      "title": "Horror",
+      "query": "{\"section\":\"genre-horror\"}"
+    },
+    {
+      "title": "Isekai",
+      "query": "{\"section\":\"genre-isekai\"}"
+    },
+    {
+      "title": "Josei",
+      "query": "{\"section\":\"genre-josei\"}"
+    },
+    {
+      "title": "Manhua",
+      "query": "{\"section\":\"genre-manhua\"}"
+    },
+    {
+      "title": "Manhwa",
+      "query": "{\"section\":\"genre-manhwa\"}"
+    },
+    {
+      "title": "Martial Arts",
+      "query": "{\"section\":\"genre-martial-arts\"}"
+    },
+    {
+      "title": "Mecha",
+      "query": "{\"section\":\"genre-mecha\"}"
+    },
+    {
+      "title": "Medical",
+      "query": "{\"section\":\"genre-medical\"}"
+    },
+    {
+      "title": "Music",
+      "query": "{\"section\":\"genre-music\"}"
+    },
+    {
+      "title": "Mystery",
+      "query": "{\"section\":\"genre-mystery\"}"
+    },
+    {
+      "title": "One shot",
+      "query": "{\"section\":\"genre-one-shot\"}"
+    },
+    {
+      "title": "Overpowered MC",
+      "query": "{\"section\":\"genre-overpowered-mc\"}"
+    },
+    {
+      "title": "Psychological",
+      "query": "{\"section\":\"genre-psychological\"}"
+    },
+    {
+      "title": "Reincarnation",
+      "query": "{\"section\":\"genre-reincarnation\"}"
+    },
+    {
+      "title": "Romance",
+      "query": "{\"section\":\"genre-romance\"}"
+    },
+    {
+      "title": "School Life",
+      "query": "{\"section\":\"genre-school-life\"}"
+    },
+    {
+      "title": "Sci-fi",
+      "query": "{\"section\":\"genre-sci-fi\"}"
+    },
+    {
+      "title": "Seinen",
+      "query": "{\"section\":\"genre-seinen\"}"
+    },
+    {
+      "title": "Sexual violence",
+      "query": "{\"section\":\"genre-sexual-violence\"}"
+    },
+    {
+      "title": "Shoujo",
+      "query": "{\"section\":\"genre-shoujo\"}"
+    },
+    {
+      "title": "Shoujo Ai",
+      "query": "{\"section\":\"genre-shoujo-ai\"}"
+    },
+    {
+      "title": "Shounen",
+      "query": "{\"section\":\"genre-shounen\"}"
+    },
+    {
+      "title": "Shounen Ai",
+      "query": "{\"section\":\"genre-shounen-ai\"}"
+    },
+    {
+      "title": "Slice of Life",
+      "query": "{\"section\":\"genre-slice-of-life\"}"
+    },
+    {
+      "title": "Sports",
+      "query": "{\"section\":\"genre-sports\"}"
+    },
+    {
+      "title": "Super power",
+      "query": "{\"section\":\"genre-super-power\"}"
+    },
+    {
+      "title": "Supernatural",
+      "query": "{\"section\":\"genre-supernatural\"}"
+    },
+    {
+      "title": "Survival",
+      "query": "{\"section\":\"genre-survival\"}"
+    },
+    {
+      "title": "Time Travel",
+      "query": "{\"section\":\"genre-time-travel\"}"
+    },
+    {
+      "title": "Tragedy",
+      "query": "{\"section\":\"genre-tragedy\"}"
+    },
+    {
+      "title": "Webtoon",
+      "query": "{\"section\":\"genre-webtoon\"}"
+    },
+    {
+      "title": "Yaoi",
+      "query": "{\"section\":\"genre-yaoi\"}"
+    },
+    {
+      "title": "Yuri",
+      "query": "{\"section\":\"genre-yuri\"}"
+    }
+  ]
+}

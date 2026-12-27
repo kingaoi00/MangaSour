@@ -1,0 +1,124 @@
+{
+  "server_id": "thunderscans",
+  "version": 1,
+  "file_name": "thunderscans.js",
+  "links": {
+    "baseUrl": "https://en-thunderscans.com",
+    "checkUrl": "https://en-thunderscans.com/comics/?order=popular"
+  },
+  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://en-thunderscans.com\";\n  var HEADERS = JSON.stringify({\"User-Agent\":\"Mozilla/5.0 (compatible; HikariManga/1.0)\"});\n  function ok(data){ return {success:true,data:data}; }\n  function fail(error){ return {success:false,error:String(error)}; }\n  function argValue(x, keys){\n    if (typeof x === \"string\") return x;\n    x = x || {};\n    for (var i=0;i<keys.length;i++) if (x[keys[i]] != null) return x[keys[i]];\n    return \"\";\n  }\n  function getDoc(url){\n    var raw = window.HikariBridge.nativeHttpGet(url, HEADERS);\n    if (raw && typeof raw === \"object\" && raw.body != null) raw = raw.body;\n    if (typeof raw !== \"string\") raw = String(raw || \"\");\n    if (!raw) throw new Error(\"Empty response\");\n    return new DOMParser().parseFromString(raw, \"text/html\");\n  }\n  function abs(url){ try { return new URL(url, BASE).href; } catch(e){ return url || \"\"; } }\n  function text(el){ return el ? (el.textContent || \"\").replace(/\\s+/g,\" \").trim() : \"\"; }\n  function cardData(card){\n    var a = card.querySelector(\".bsx a[href]\") || card.querySelector(\"a[href]\");\n    if (!a) return null;\n    var title = a.getAttribute(\"title\") || text(card.querySelector(\".tt\")) || text(a);\n    var img = card.querySelector(\"img\");\n    var chapter = card.querySelector(\".epxs\");\n    var status = card.querySelector(\".status\");\n    var score = card.querySelector(\".numscore\");\n    return {title:title,url:abs(a.getAttribute(\"href\")),cover:img ? abs(img.getAttribute(\"src\") || img.getAttribute(\"data-src\")) : \"\",latestChapter:text(chapter),status:text(status),rating:text(score)};\n  }\n  var HOME_SECTIONS = [\n    {id:\"latest\",label:\"Latest Comics\",options:{section:\"latest\"}},\n    {id:\"popular\",label:\"Popular Comics\",options:{section:\"popular\"}},\n    {id:\"completed\",label:\"Completed\",options:{section:\"completed\"}},\n    {id:\"ongoing\",label:\"Ongoing\",options:{section:\"ongoing\"}},\n    {id:\"hiatus\",label:\"Hiatus\",options:{section:\"hiatus\"}},\n    {id:\"manga\",label:\"Manga\",options:{section:\"manga\"}},\n    {id:\"manhwa\",label:\"Manhwa\",options:{section:\"manhwa\"}},\n    {id:\"manhua\",label:\"Manhua\",options:{section:\"manhua\"}},\n    {id:\"comic\",label:\"Comics\",options:{section:\"comic\"}},\n    {id:\"novel\",label:\"Novels\",options:{section:\"novel\"}}\n  ];\n  function getHomeSections(){ return HOME_SECTIONS; }\n  function scrapeHome(options){\n    try {\n      var opts=options||{}; var section=opts.section; var page=parseInt(opts.page,10); var url=BASE;\n      if(section){\n        var params=[];\n        if(section===\"latest\") params.push(\"order=latest\");\n        else if(section===\"popular\") params.push(\"order=popular\");\n        else if(section===\"completed\"||section===\"ongoing\"||section===\"hiatus\") params.push(\"status=\"+encodeURIComponent(section));\n        else if(section===\"manga\"||section===\"manhwa\"||section===\"manhua\"||section===\"comic\"||section===\"novel\") params.push(\"type=\"+encodeURIComponent(section));\n        else return fail(\"Unknown home section: \"+section);\n        if(page>1) params.push(\"page=\"+page);\n        url=BASE+\"/comics/?\"+params.join(\"&\");\n      }\n      var d=getDoc(url); var items=[]; Array.prototype.forEach.call(d.querySelectorAll(\".bs\"),function(c){var x=cardData(c);if(x)items.push(x);}); return ok({contentType:\"comic\",items:items});\n    }\n    catch(e){ return fail(e.message || e); }\n  }\n  function scrapeSearch(query){\n    try { var q=argValue(query,[\"query\",\"keyword\",\"search\"]); var d=getDoc(BASE + \"/?s=\" + encodeURIComponent(q)); var items=[]; Array.prototype.forEach.call(d.querySelectorAll(\".bs\"),function(c){var x=cardData(c);if(x)items.push(x);}); return ok({contentType:\"comic\",query:q,items:items}); }\n    catch(e){ return fail(e.message || e); }\n  }\n  function scrapeDetails(input){\n    try { var url=abs(argValue(input,[\"url\",\"link\",\"id\"])); if(url===BASE+\"/\") return fail(\"Series URL required\"); var d=getDoc(url); var root=d.querySelector(\".manga-info\") || d.querySelector(\"#content\"); if(!root) return fail(\"Series detail structure not found\");\n      var title=text(root.querySelector(\"h1\")) || text(d.querySelector(\"h1\")); var chapters=[];\n      Array.prototype.forEach.call(d.querySelectorAll(\".chapterlist a[href]\"),function(a){chapters.push({title:text(a),url:abs(a.getAttribute(\"href\"))});});\n      var cover=root.querySelector(\"img\"); var synopsis=root.querySelector(\".description\") || root.querySelector(\".desc\");\n      return ok({contentType:\"comic\",title:title,url:url,cover:cover?abs(cover.getAttribute(\"src\")||cover.getAttribute(\"data-src\")):\"\",synopsis:text(synopsis),chapters:chapters});\n    } catch(e){ return fail(e.message || e); }\n  }\n  function scrapeChapters(input){\n    var r=scrapeDetails(input); if(!r.success) return r;\n    return ok({contentType:\"comic\",seriesTitle:r.data.title,chapters:r.data.chapters});\n  }\n  function scrapePages(input){\n    try { var url=abs(argValue(input,[\"url\",\"link\",\"id\"])); if(url===BASE+\"/\") return fail(\"Chapter URL required\"); var d=getDoc(url); var body=d.querySelector(\".readercontent .chapterbody\"); if(!body) body=d.querySelector(\".chapterbody\");\n      var allText=text(body || d.querySelector(\"#content\"));\n      if(/This chapter is locked|Buy now|Free in/i.test(allText)) return fail(\"Chapter is locked behind purchase/coins; access not attempted\");\n      if(!body) return fail(\"Chapter reader not found\");\n      var pages=[]; Array.prototype.forEach.call(body.querySelectorAll(\"img\"),function(img){var src=img.getAttribute(\"data-src\")||img.getAttribute(\"src\"); if(src && !/readerarea\\.svg/i.test(src)) pages.push(abs(src));});\n      if(!pages.length) return fail(\"No publicly available chapter page images found\");\n      return ok({contentType:\"comic\",chapterTitle:text(body.querySelector(\"h1\"))||text(d.querySelector(\"h1\")),pages:pages});\n    } catch(e){ return fail(e.message || e); }\n  }\n  return {scrapeHome:scrapeHome,getHomeSections:getHomeSections,scrapeSearch:scrapeSearch,scrapeDetails:scrapeDetails,scrapeChapters:scrapeChapters,scrapePages:scrapePages};\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n\n/* HIKARI_ADVANCED_ENGINE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper || Scraper.__hikariAdvancedV1) return;\n\n  var RATING_ONLY_RE = /^(?:10(?:\\.0)?|[0-9](?:\\.\\d{1,2})?)$/;\n  var GLUED_RATING_RE = /^(10(?:\\.0)?|[0-9]\\.\\d{1,2})(?=\\s*[A-Za-z\\u0600-\\u06FF])/;\n  var JUNK_IMG_PATH_RE = /(?:^|\\/)(?:avatar|avatars|logo|favicon|discord|spinner|loading|placeholder|pixel|blank|badge)(?:[/_.-]|$)/i;\n  var JUNK_LINK_RE = /^(?:#|javascript:|mailto:|tel:)/i;\n  var FULL_RES_KEYS = [\"original_url\", \"full_url\", \"high_res_url\", \"raw_url\", \"hd_url\", \"original\", \"full\"];\n  var PRIMARY_IMG_KEYS = [\"url\", \"img_url\", \"src\", \"image\", \"page\"];\n\n  function cleanText(v) {\n    return String(v == null ? \"\" : v)\n      .replace(/<[^>]+>/g, \" \")\n      .replace(/&nbsp;/gi, \" \")\n      .replace(/&amp;/gi, \"&\")\n      .replace(/&quot;/gi, '\"')\n      .replace(/&#39;|&apos;/gi, \"'\")\n      .replace(/\\s+/g, \" \")\n      .trim();\n  }\n\n  function splitTitleAndRating(raw) {\n    var s = cleanText(raw);\n    if (!s) return { title: \"\", rating: \"\" };\n    if (RATING_ONLY_RE.test(s)) return { title: \"\", rating: s };\n    var m = s.match(GLUED_RATING_RE);\n    if (m) return { title: s.slice(m[0].length).trim(), rating: m[1] };\n    return { title: s, rating: \"\" };\n  }\n\n  function isValidHttpUrl(u) {\n    return typeof u === \"string\" && /^https?:\\/\\//i.test(u.trim());\n  }\n\n  function isUsefulPageImage(u) {\n    if (!isValidHttpUrl(u)) return false;\n    var pathOnly = u.split(\"?\")[0].split(\"#\")[0];\n    return !JUNK_IMG_PATH_RE.test(pathOnly);\n  }\n\n  function isBetterTitle(nextTitle, curTitle) {\n    if (!nextTitle) return false;\n    if (!curTitle) return true;\n    var nextIsNum = RATING_ONLY_RE.test(nextTitle);\n    var curIsNum = RATING_ONLY_RE.test(curTitle);\n    if (curIsNum && !nextIsNum) return true;\n    if (!curIsNum && nextIsNum) return false;\n    return nextTitle.length > curTitle.length;\n  }\n\n  function normalizeItems(items) {\n    if (!Array.isArray(items)) return items;\n    var byUrl = Object.create(null);\n    var order = [];\n    for (var i = 0; i < items.length; i++) {\n      var item = items[i];\n      if (!item || typeof item !== \"object\") continue;\n      var url = typeof item.url === \"string\" ? item.url.trim() : \"\";\n      if (!url || JUNK_LINK_RE.test(url)) continue;\n      var copy = {};\n      for (var k in item) {\n        if (Object.prototype.hasOwnProperty.call(item, k)) copy[k] = item[k];\n      }\n      var parsed = splitTitleAndRating(copy.title || copy.name || \"\");\n      copy.title = parsed.title;\n      if (!copy.rating && parsed.rating) copy.rating = parsed.rating;\n      if (!copy.cover && typeof copy.image === \"string\") copy.cover = copy.image;\n      if (!copy.latestChapter && (copy.chapter || copy.lastChapter)) {\n        copy.latestChapter = cleanText(copy.chapter || copy.lastChapter);\n      }\n      if (typeof copy.cover === \"string\" && copy.cover.indexOf(\"data:image\") === 0) copy.cover = \"\";\n\n      var existing = byUrl[url];\n      if (!existing) {\n        byUrl[url] = copy;\n        order.push(copy);\n      } else {\n        if (!existing.cover && copy.cover) existing.cover = copy.cover;\n        if (!existing.rating && copy.rating) existing.rating = copy.rating;\n        if (!existing.latestChapter && copy.latestChapter) existing.latestChapter = copy.latestChapter;\n        if (isBetterTitle(copy.title, existing.title)) existing.title = copy.title;\n      }\n    }\n    return order.filter(function (x) { return Boolean(x.url && (x.title || x.rating)); });\n  }\n\n  function normalizeChapters(chapters) {\n    if (!Array.isArray(chapters)) return chapters;\n    var byUrl = Object.create(null);\n    var order = [];\n    for (var i = 0; i < chapters.length; i++) {\n      var ch = chapters[i];\n      if (!ch || typeof ch !== \"object\") continue;\n      var url = typeof ch.url === \"string\" ? ch.url.trim() : \"\";\n      if (!url || JUNK_LINK_RE.test(url)) continue;\n      var copy = {};\n      for (var k in ch) {\n        if (Object.prototype.hasOwnProperty.call(ch, k)) copy[k] = ch[k];\n      }\n      copy.title = cleanText(copy.title || copy.name || \"\");\n      var existing = byUrl[url];\n      if (!existing) {\n        byUrl[url] = copy;\n        order.push(copy);\n      } else if ((!existing.title && copy.title) || (copy.title && copy.title.length > existing.title.length)) {\n        existing.title = copy.title;\n      }\n    }\n    return order;\n  }\n\n  function pickBestPageUrl(entry) {\n    if (typeof entry === \"string\") return entry.trim();\n    if (!entry || typeof entry !== \"object\") return \"\";\n    var i, val;\n    for (i = 0; i < FULL_RES_KEYS.length; i++) {\n      val = entry[FULL_RES_KEYS[i]];\n      if (isValidHttpUrl(val)) return val.trim();\n    }\n    for (i = 0; i < PRIMARY_IMG_KEYS.length; i++) {\n      val = entry[PRIMARY_IMG_KEYS[i]];\n      if (isValidHttpUrl(val)) return val.trim();\n    }\n    return \"\";\n  }\n\n  function normalizePages(pages) {\n    if (!Array.isArray(pages)) return pages;\n    var seen = Object.create(null);\n    var out = [];\n    for (var i = 0; i < pages.length; i++) {\n      var raw = pages[i];\n      var bestUrl = pickBestPageUrl(raw);\n      if (!bestUrl || !isUsefulPageImage(bestUrl) || seen[bestUrl]) continue;\n      seen[bestUrl] = true;\n      if (raw && typeof raw === \"object\") {\n        var copy = {};\n        for (var k in raw) {\n          if (Object.prototype.hasOwnProperty.call(raw, k)) copy[k] = raw[k];\n        }\n        copy.url = bestUrl;\n        out.push(copy);\n      } else {\n        out.push({ url: bestUrl });\n      }\n    }\n    return out;\n  }\n\n  function enhanceResult(methodName, res) {\n    if (!res || typeof res !== \"object\" || !res.success || !res.data || typeof res.data !== \"object\") return res;\n    var d = res.data;\n    if (methodName === \"scrapeHome\" || methodName === \"scrapeSearch\") {\n      if (Array.isArray(d.items)) d.items = normalizeItems(d.items);\n      if (Array.isArray(d.results)) d.results = normalizeItems(d.results);\n      if (Array.isArray(d.latestChapters)) d.latestChapters = normalizeChapters(d.latestChapters);\n    } else if (methodName === \"scrapeDetails\") {\n      if (typeof d.title === \"string\") {\n        var parsed = splitTitleAndRating(d.title);\n        if (parsed.title) d.title = parsed.title;\n        if (!d.rating && parsed.rating) d.rating = parsed.rating;\n      }\n      if (typeof d.description === \"string\") d.description = cleanText(d.description);\n      if (Array.isArray(d.chapters)) d.chapters = normalizeChapters(d.chapters);\n    } else if (methodName === \"scrapeChapters\") {\n      if (Array.isArray(d.chapters)) d.chapters = normalizeChapters(d.chapters);\n    } else if (methodName === \"scrapePages\") {\n      if (Array.isArray(d.pages)) d.pages = normalizePages(d.pages);\n      if (Array.isArray(d.images)) d.images = normalizePages(d.images);\n    }\n    return res;\n  }\n\n  function wrapMethod(name) {\n    var orig = Scraper[name];\n    if (typeof orig !== \"function\") return;\n    Scraper[name] = function () {\n      var out;\n      try {\n        out = orig.apply(this, arguments);\n      } catch (err) {\n        return { success: false, error: String((err && err.message) || err) };\n      }\n      if (out && typeof out.then === \"function\") {\n        return out.then(\n          function (res) { return enhanceResult(name, res); },\n          function (err) { return { success: false, error: String((err && err.message) || err) }; }\n        );\n      }\n      return enhanceResult(name, out);\n    };\n  }\n\n  [\"scrapeHome\", \"scrapeSearch\", \"scrapeDetails\", \"scrapeChapters\", \"scrapePages\"].forEach(wrapMethod);\n  Scraper.__hikariAdvancedV1 = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "latest",
+      "label": "Latest Comics",
+      "options": {
+        "section": "latest"
+      }
+    },
+    {
+      "id": "popular",
+      "label": "Popular Comics",
+      "options": {
+        "section": "popular"
+      }
+    },
+    {
+      "id": "completed",
+      "label": "Completed",
+      "options": {
+        "section": "completed"
+      }
+    },
+    {
+      "id": "ongoing",
+      "label": "Ongoing",
+      "options": {
+        "section": "ongoing"
+      }
+    },
+    {
+      "id": "hiatus",
+      "label": "Hiatus",
+      "options": {
+        "section": "hiatus"
+      }
+    },
+    {
+      "id": "manga",
+      "label": "Manga",
+      "options": {
+        "section": "manga"
+      }
+    },
+    {
+      "id": "manhwa",
+      "label": "Manhwa",
+      "options": {
+        "section": "manhwa"
+      }
+    },
+    {
+      "id": "manhua",
+      "label": "Manhua",
+      "options": {
+        "section": "manhua"
+      }
+    },
+    {
+      "id": "comic",
+      "label": "Comics",
+      "options": {
+        "section": "comic"
+      }
+    },
+    {
+      "id": "novel",
+      "label": "Novels",
+      "options": {
+        "section": "novel"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "Latest Comics",
+      "query": "{\"section\":\"latest\"}"
+    },
+    {
+      "title": "Popular Comics",
+      "query": "{\"section\":\"popular\"}"
+    },
+    {
+      "title": "Completed",
+      "query": "{\"section\":\"completed\"}"
+    },
+    {
+      "title": "Ongoing",
+      "query": "{\"section\":\"ongoing\"}"
+    },
+    {
+      "title": "Hiatus",
+      "query": "{\"section\":\"hiatus\"}"
+    },
+    {
+      "title": "Manga",
+      "query": "{\"section\":\"manga\"}"
+    },
+    {
+      "title": "Manhwa",
+      "query": "{\"section\":\"manhwa\"}"
+    },
+    {
+      "title": "Manhua",
+      "query": "{\"section\":\"manhua\"}"
+    },
+    {
+      "title": "Comics",
+      "query": "{\"section\":\"comic\"}"
+    },
+    {
+      "title": "Novels",
+      "query": "{\"section\":\"novel\"}"
+    }
+  ]
+}

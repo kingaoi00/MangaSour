@@ -1,0 +1,135 @@
+{
+  "server_id": "mangafox",
+  "version": 1,
+  "file_name": "mangafox.js",
+  "links": {
+    "baseUrl": "https://fanfox.net",
+    "checkUrl": "https://fanfox.net"
+  },
+  "js_scrape": "var Scraper = (function () {\n  var BASE = \"https://fanfox.net\";\n  var HEADERS = JSON.stringify({ \"User-Agent\": \"Mozilla/5.0\" });\n\n  function absolute(url) {\n    if (!url) return \"\";\n    try { return new URL(url, BASE).href; } catch (e) { return url; }\n  }\n  function text(node) { return node ? (node.textContent || \"\").replace(/\\s+/g, \" \").trim() : \"\"; }\n  function attr(node, name) { return node ? (node.getAttribute(name) || \"\") : \"\"; }\n  function request(url) {\n    return Promise.resolve(window.HikariBridge.nativeHttpGet(absolute(url), HEADERS)).then(function (r) {\n      if (typeof r === \"string\") return r;\n      if (r && typeof r.body === \"string\") return r.body;\n      if (r && typeof r.data === \"string\") return r.data;\n      throw new Error(\"لم تُرجع nativeHttpGet نص HTML قابلًا للمعالجة\");\n    });\n  }\n  function html(url) {\n    return request(url).then(function (source) {\n      var doc = new DOMParser().parseFromString(source, \"text/html\");\n      if (!doc || !doc.querySelector(\"body\")) throw new Error(\"تعذر تحليل HTML للموقع\");\n      return doc;\n    });\n  }\n  function result(promise) {\n    return promise.then(function (data) { return { success: true, data: data }; })\n      .catch(function (e) { return { success: false, error: String(e && e.message ? e.message : e) }; });\n  }\n  function mangaLinks(doc) {\n    var seen = {};\n    return Array.prototype.slice.call(doc.querySelectorAll('a[href*=\"/manga/\"]')).map(function (a) {\n      var url = absolute(attr(a, \"href\"));\n      var title = attr(a, \"title\") || text(a);\n      if (!title || !/^https:\\/\\/fanfox\\.net\\/manga\\/[^/]+\\/$/.test(url) || seen[url]) return null;\n      seen[url] = true;\n      var item = a.closest(\"li\") || a.parentElement;\n      var img = item ? item.querySelector(\"img.manga-list-1-cover\") : null;\n      return { id: url.split(\"/manga/\")[1].replace(/\\/$/, \"\"), slug: url.split(\"/manga/\")[1].replace(/\\/$/, \"\"), title: title, url: url, image: absolute(attr(img, \"src\")), contentType: \"image\" };\n    }).filter(Boolean);\n  }\n  var HOME_SECTIONS = [\n    { id: \"directory\", label: \"Browse: All\", options: { section: \"directory\" } },\n    { id: \"updated\", label: \"Browse: New Updated\", options: { section: \"updated\" } },\n    { id: \"completed\", label: \"Browse: Completed\", options: { section: \"completed\" } },\n    { id: \"ongoing\", label: \"Browse: Ongoing\", options: { section: \"ongoing\" } },\n    { id: \"alphabetical\", label: \"Browse: Alphabetical\", options: { section: \"alphabetical\" } },\n    { id: \"popularity\", label: \"Browse: Popularity\", options: { section: \"popularity\" } },\n    { id: \"rating\", label: \"Browse: Rating\", options: { section: \"rating\" } },\n    { id: \"chapters\", label: \"Browse: Chapters\", options: { section: \"chapters\" } },\n    { id: \"news\", label: \"Browse: News\", options: { section: \"news\" } },\n    { id: \"latest_updates\", label: \"Latest Updates\", options: { section: \"latest_updates\" } },\n    { id: \"ranking\", label: \"Ranking\", options: { section: \"ranking\" } }\n  ];\n  var HOME_PATHS = {\n    directory: \"/directory/\", updated: \"/directory/updated/\", completed: \"/directory/completed/\",\n    ongoing: \"/directory/ongoing/\", alphabetical: \"/directory/?az\", popularity: \"/directory/\",\n    rating: \"/directory/?rating\", chapters: \"/directory/?latest\", news: \"/directory/?news\",\n    latest_updates: \"/releases/\", ranking: \"/ranking/\"\n  };\n  function getHomeSections() { return HOME_SECTIONS; }\n  function scrapeHome(options) {\n    options = options || {};\n    var section = options.section || \"directory\";\n    var url = HOME_PATHS[section];\n    if (!url) return result(Promise.reject(new Error(\"قسم scrapeHome غير معروف: \" + section)));\n    var page = Math.max(1, parseInt(options.page || 1, 10));\n    if (page > 1 && (section === \"directory\" || section === \"updated\" || section === \"completed\" || section === \"ongoing\"))\n      url += (url.indexOf(\"?\") >= 0 ? \"&\" : \"?\") + \"page=\" + page;\n    return result(html(url).then(function (doc) {\n      return { items: mangaLinks(doc), page: page, section: section, contentType: \"image\" };\n    }));\n  }\n  function scrapeSearch(query, cookies, userAgent, page) {\n    page = Math.max(1, parseInt(page || 1, 10));\n    var url = \"/search?title=\" + encodeURIComponent(query || \"\");\n    if (page > 1) url += \"&page=\" + page;\n    return result(html(url).then(function (doc) { return { items: mangaLinks(doc), page: page, query: query || \"\", contentType: \"image\" }; }));\n  }\n  function scrapeDetails(slugOrUrl) {\n    var url = /^https?:/i.test(slugOrUrl || \"\") ? slugOrUrl : BASE + \"/manga/\" + String(slugOrUrl || \"\").replace(/^\\/+|\\/+$/g, \"\") + \"/\";\n    return result(html(url).then(function (doc) {\n      var box = doc.querySelector(\".detail-info\");\n      if (!box) throw new Error(\"لم يُعثر على كتلة .detail-info المرصودة\");\n      var cover = box.querySelector(\".detail-info-cover img\");\n      var titleNode = box.querySelector(\".detail-info-right h1, .detail-info-right h2, .detail-info-right .detail-info-right-title\");\n      var title = text(titleNode) || (doc.title || \"\").replace(/\\s*-\\s*Manga Fox.*$/i, \"\").trim();\n      var authorLinks = box.querySelectorAll('a[href*=\"/search/author/\"]');\n      var authors = Array.prototype.slice.call(authorLinks).map(text).filter(Boolean);\n      var genres = Array.prototype.slice.call(box.querySelectorAll('a[href*=\"/directory/\"]')).map(text).filter(Boolean);\n      var chapterNodes = doc.querySelectorAll('.detail-main-list-main a[href*=\"/c\"]');\n      var chapter = chapterNodes.length ? chapterNodes[0] : null;\n      return { id: url.split(\"/manga/\")[1].replace(/\\/$/, \"\"), slug: url.split(\"/manga/\")[1].replace(/\\/$/, \"\"), title: title, url: absolute(url), image: absolute(attr(cover, \"src\")), author: authors.join(\", \"), genres: genres, status: text(box.querySelector(\".detail-info-right .detail-info-right-tag\")) || \"\", description: text(box.querySelector(\".detail-info-right .detail-info-right-content\")) || \"\", lastChapter: chapter ? text(chapter) : \"\", chapterCount: chapterNodes.length, contentType: \"image\" };\n    }));\n  }\n  function scrapeChapters(slugOrUrl) {\n    var url = /^https?:/i.test(slugOrUrl || \"\") ? slugOrUrl : BASE + \"/manga/\" + String(slugOrUrl || \"\").replace(/^\\/+|\\/+$/g, \"\") + \"/\";\n    return result(html(url).then(function (doc) {\n      var nodes = doc.querySelectorAll('.detail-main-list-main a[href*=\"/c\"]');\n      var items = Array.prototype.slice.call(nodes).map(function (a) {\n        var href = absolute(attr(a, \"href\"));\n        return { id: href, slug: href, number: (text(a).match(/[0-9]+(?:\\.[0-9]+)?/) || [\"\"])[0], title: text(a), url: href, addedAt: \"\" };\n      }).filter(function (x, i, all) { return x.url && all.map(function (v) { return v.url; }).indexOf(x.url) === i; });\n      return { items: items, contentType: \"image\" };\n    }));\n  }\n  function scrapePages(chapterUrl) {\n    return result(html(chapterUrl).then(function (doc) {\n      var img = doc.querySelector(\".reader-main .reader-main-img\");\n      if (!img) throw new Error(\"لم يُعثر على صورة قارئ .reader-main .reader-main-img\");\n      var src = attr(img, \"src\");\n      if (!src || /loading\\.gif/i.test(src)) throw new Error(\"HTML يعرض loading.gif فقط؛ الصورة الفعلية تُحمّل ديناميكيًا ولا يمكن استخراجها من HTML العام وحده\");\n      return { items: [{ page_num: 1, img_url: absolute(src) }], contentType: \"image\" };\n    }));\n  }\n  return { scrapeHome: scrapeHome, getHomeSections: getHomeSections, scrapeSearch: scrapeSearch, scrapeDetails: scrapeDetails, scrapeChapters: scrapeChapters, scrapePages: scrapePages };\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n\n/* HIKARI_ADVANCED_ENGINE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper || Scraper.__hikariAdvancedV1) return;\n\n  var RATING_ONLY_RE = /^(?:10(?:\\.0)?|[0-9](?:\\.\\d{1,2})?)$/;\n  var GLUED_RATING_RE = /^(10(?:\\.0)?|[0-9]\\.\\d{1,2})(?=\\s*[A-Za-z\\u0600-\\u06FF])/;\n  var JUNK_IMG_PATH_RE = /(?:^|\\/)(?:avatar|avatars|logo|favicon|discord|spinner|loading|placeholder|pixel|blank|badge)(?:[/_.-]|$)/i;\n  var JUNK_LINK_RE = /^(?:#|javascript:|mailto:|tel:)/i;\n  var FULL_RES_KEYS = [\"original_url\", \"full_url\", \"high_res_url\", \"raw_url\", \"hd_url\", \"original\", \"full\"];\n  var PRIMARY_IMG_KEYS = [\"url\", \"img_url\", \"src\", \"image\", \"page\"];\n\n  function cleanText(v) {\n    return String(v == null ? \"\" : v)\n      .replace(/<[^>]+>/g, \" \")\n      .replace(/&nbsp;/gi, \" \")\n      .replace(/&amp;/gi, \"&\")\n      .replace(/&quot;/gi, '\"')\n      .replace(/&#39;|&apos;/gi, \"'\")\n      .replace(/\\s+/g, \" \")\n      .trim();\n  }\n\n  function splitTitleAndRating(raw) {\n    var s = cleanText(raw);\n    if (!s) return { title: \"\", rating: \"\" };\n    if (RATING_ONLY_RE.test(s)) return { title: \"\", rating: s };\n    var m = s.match(GLUED_RATING_RE);\n    if (m) return { title: s.slice(m[0].length).trim(), rating: m[1] };\n    return { title: s, rating: \"\" };\n  }\n\n  function isValidHttpUrl(u) {\n    return typeof u === \"string\" && /^https?:\\/\\//i.test(u.trim());\n  }\n\n  function isUsefulPageImage(u) {\n    if (!isValidHttpUrl(u)) return false;\n    var pathOnly = u.split(\"?\")[0].split(\"#\")[0];\n    return !JUNK_IMG_PATH_RE.test(pathOnly);\n  }\n\n  function isBetterTitle(nextTitle, curTitle) {\n    if (!nextTitle) return false;\n    if (!curTitle) return true;\n    var nextIsNum = RATING_ONLY_RE.test(nextTitle);\n    var curIsNum = RATING_ONLY_RE.test(curTitle);\n    if (curIsNum && !nextIsNum) return true;\n    if (!curIsNum && nextIsNum) return false;\n    return nextTitle.length > curTitle.length;\n  }\n\n  function normalizeItems(items) {\n    if (!Array.isArray(items)) return items;\n    var byUrl = Object.create(null);\n    var order = [];\n    for (var i = 0; i < items.length; i++) {\n      var item = items[i];\n      if (!item || typeof item !== \"object\") continue;\n      var url = typeof item.url === \"string\" ? item.url.trim() : \"\";\n      if (!url || JUNK_LINK_RE.test(url)) continue;\n      var copy = {};\n      for (var k in item) {\n        if (Object.prototype.hasOwnProperty.call(item, k)) copy[k] = item[k];\n      }\n      var parsed = splitTitleAndRating(copy.title || copy.name || \"\");\n      copy.title = parsed.title;\n      if (!copy.rating && parsed.rating) copy.rating = parsed.rating;\n      if (!copy.cover && typeof copy.image === \"string\") copy.cover = copy.image;\n      if (!copy.latestChapter && (copy.chapter || copy.lastChapter)) {\n        copy.latestChapter = cleanText(copy.chapter || copy.lastChapter);\n      }\n      if (typeof copy.cover === \"string\" && copy.cover.indexOf(\"data:image\") === 0) copy.cover = \"\";\n\n      var existing = byUrl[url];\n      if (!existing) {\n        byUrl[url] = copy;\n        order.push(copy);\n      } else {\n        if (!existing.cover && copy.cover) existing.cover = copy.cover;\n        if (!existing.rating && copy.rating) existing.rating = copy.rating;\n        if (!existing.latestChapter && copy.latestChapter) existing.latestChapter = copy.latestChapter;\n        if (isBetterTitle(copy.title, existing.title)) existing.title = copy.title;\n      }\n    }\n    return order.filter(function (x) { return Boolean(x.url && (x.title || x.rating)); });\n  }\n\n  function normalizeChapters(chapters) {\n    if (!Array.isArray(chapters)) return chapters;\n    var byUrl = Object.create(null);\n    var order = [];\n    for (var i = 0; i < chapters.length; i++) {\n      var ch = chapters[i];\n      if (!ch || typeof ch !== \"object\") continue;\n      var url = typeof ch.url === \"string\" ? ch.url.trim() : \"\";\n      if (!url || JUNK_LINK_RE.test(url)) continue;\n      var copy = {};\n      for (var k in ch) {\n        if (Object.prototype.hasOwnProperty.call(ch, k)) copy[k] = ch[k];\n      }\n      copy.title = cleanText(copy.title || copy.name || \"\");\n      var existing = byUrl[url];\n      if (!existing) {\n        byUrl[url] = copy;\n        order.push(copy);\n      } else if ((!existing.title && copy.title) || (copy.title && copy.title.length > existing.title.length)) {\n        existing.title = copy.title;\n      }\n    }\n    return order;\n  }\n\n  function pickBestPageUrl(entry) {\n    if (typeof entry === \"string\") return entry.trim();\n    if (!entry || typeof entry !== \"object\") return \"\";\n    var i, val;\n    for (i = 0; i < FULL_RES_KEYS.length; i++) {\n      val = entry[FULL_RES_KEYS[i]];\n      if (isValidHttpUrl(val)) return val.trim();\n    }\n    for (i = 0; i < PRIMARY_IMG_KEYS.length; i++) {\n      val = entry[PRIMARY_IMG_KEYS[i]];\n      if (isValidHttpUrl(val)) return val.trim();\n    }\n    return \"\";\n  }\n\n  function normalizePages(pages) {\n    if (!Array.isArray(pages)) return pages;\n    var seen = Object.create(null);\n    var out = [];\n    for (var i = 0; i < pages.length; i++) {\n      var raw = pages[i];\n      var bestUrl = pickBestPageUrl(raw);\n      if (!bestUrl || !isUsefulPageImage(bestUrl) || seen[bestUrl]) continue;\n      seen[bestUrl] = true;\n      if (raw && typeof raw === \"object\") {\n        var copy = {};\n        for (var k in raw) {\n          if (Object.prototype.hasOwnProperty.call(raw, k)) copy[k] = raw[k];\n        }\n        copy.url = bestUrl;\n        out.push(copy);\n      } else {\n        out.push({ url: bestUrl });\n      }\n    }\n    return out;\n  }\n\n  function enhanceResult(methodName, res) {\n    if (!res || typeof res !== \"object\" || !res.success || !res.data || typeof res.data !== \"object\") return res;\n    var d = res.data;\n    if (methodName === \"scrapeHome\" || methodName === \"scrapeSearch\") {\n      if (Array.isArray(d.items)) d.items = normalizeItems(d.items);\n      if (Array.isArray(d.results)) d.results = normalizeItems(d.results);\n      if (Array.isArray(d.latestChapters)) d.latestChapters = normalizeChapters(d.latestChapters);\n    } else if (methodName === \"scrapeDetails\") {\n      if (typeof d.title === \"string\") {\n        var parsed = splitTitleAndRating(d.title);\n        if (parsed.title) d.title = parsed.title;\n        if (!d.rating && parsed.rating) d.rating = parsed.rating;\n      }\n      if (typeof d.description === \"string\") d.description = cleanText(d.description);\n      if (Array.isArray(d.chapters)) d.chapters = normalizeChapters(d.chapters);\n    } else if (methodName === \"scrapeChapters\") {\n      if (Array.isArray(d.chapters)) d.chapters = normalizeChapters(d.chapters);\n    } else if (methodName === \"scrapePages\") {\n      if (Array.isArray(d.pages)) d.pages = normalizePages(d.pages);\n      if (Array.isArray(d.images)) d.images = normalizePages(d.images);\n    }\n    return res;\n  }\n\n  function wrapMethod(name) {\n    var orig = Scraper[name];\n    if (typeof orig !== \"function\") return;\n    Scraper[name] = function () {\n      var out;\n      try {\n        out = orig.apply(this, arguments);\n      } catch (err) {\n        return { success: false, error: String((err && err.message) || err) };\n      }\n      if (out && typeof out.then === \"function\") {\n        return out.then(\n          function (res) { return enhanceResult(name, res); },\n          function (err) { return { success: false, error: String((err && err.message) || err) }; }\n        );\n      }\n      return enhanceResult(name, out);\n    };\n  }\n\n  [\"scrapeHome\", \"scrapeSearch\", \"scrapeDetails\", \"scrapeChapters\", \"scrapePages\"].forEach(wrapMethod);\n  Scraper.__hikariAdvancedV1 = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "directory",
+      "label": "Browse: All",
+      "options": {
+        "section": "directory"
+      }
+    },
+    {
+      "id": "updated",
+      "label": "Browse: New Updated",
+      "options": {
+        "section": "updated"
+      }
+    },
+    {
+      "id": "completed",
+      "label": "Browse: Completed",
+      "options": {
+        "section": "completed"
+      }
+    },
+    {
+      "id": "ongoing",
+      "label": "Browse: Ongoing",
+      "options": {
+        "section": "ongoing"
+      }
+    },
+    {
+      "id": "alphabetical",
+      "label": "Browse: Alphabetical",
+      "options": {
+        "section": "alphabetical"
+      }
+    },
+    {
+      "id": "popularity",
+      "label": "Browse: Popularity",
+      "options": {
+        "section": "popularity"
+      }
+    },
+    {
+      "id": "rating",
+      "label": "Browse: Rating",
+      "options": {
+        "section": "rating"
+      }
+    },
+    {
+      "id": "chapters",
+      "label": "Browse: Chapters",
+      "options": {
+        "section": "chapters"
+      }
+    },
+    {
+      "id": "news",
+      "label": "Browse: News",
+      "options": {
+        "section": "news"
+      }
+    },
+    {
+      "id": "latest_updates",
+      "label": "Latest Updates",
+      "options": {
+        "section": "latest_updates"
+      }
+    },
+    {
+      "id": "ranking",
+      "label": "Ranking",
+      "options": {
+        "section": "ranking"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "Browse: All",
+      "query": "{\"section\":\"directory\"}"
+    },
+    {
+      "title": "Browse: New Updated",
+      "query": "{\"section\":\"updated\"}"
+    },
+    {
+      "title": "Browse: Completed",
+      "query": "{\"section\":\"completed\"}"
+    },
+    {
+      "title": "Browse: Ongoing",
+      "query": "{\"section\":\"ongoing\"}"
+    },
+    {
+      "title": "Browse: Alphabetical",
+      "query": "{\"section\":\"alphabetical\"}"
+    },
+    {
+      "title": "Browse: Popularity",
+      "query": "{\"section\":\"popularity\"}"
+    },
+    {
+      "title": "Browse: Rating",
+      "query": "{\"section\":\"rating\"}"
+    },
+    {
+      "title": "Browse: Chapters",
+      "query": "{\"section\":\"chapters\"}"
+    },
+    {
+      "title": "Browse: News",
+      "query": "{\"section\":\"news\"}"
+    },
+    {
+      "title": "Latest Updates",
+      "query": "{\"section\":\"latest_updates\"}"
+    },
+    {
+      "title": "Ranking",
+      "query": "{\"section\":\"ranking\"}"
+    }
+  ]
+}

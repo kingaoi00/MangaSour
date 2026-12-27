@@ -1,0 +1,91 @@
+{
+  "server_id": "freewebnovel",
+  "version": 1,
+  "file_name": "freewebnovel.js",
+  "links": {
+    "baseUrl": "https://freewebnovel.com",
+    "checkUrl": "https://freewebnovel.com/sort/most-popular"
+  },
+  "js_scrape": "var Scraper = (function(){\n  var BASE = \"https://freewebnovel.com\";\n  function fail(message){ return {success:false,error:String(message || \"Request failed\")}; }\n  function clean(node){ return node ? (node.textContent || \"\").replace(/\\s+/g,\" \").trim() : \"\"; }\n  function abs(href){ try { return new URL(href, BASE).href; } catch(e) { return \"\"; } }\n  function request(url){\n    return window.HikariBridge.nativeHttpGet(url, JSON.stringify({\"User-Agent\":\"Mozilla/5.0\",\"Accept\":\"text/html,application/xhtml+xml\"}));\n  }\n  function getDoc(url){\n    return request(url).then(function(raw){\n      var text = typeof raw === \"string\" ? raw : (raw && (raw.body || raw.responseText || raw.data));\n      if (typeof text !== \"string\") throw new Error(\"Unexpected HTTP response\");\n      if (/captcha|verify you are human|access denied/i.test(text) && !/<(html|body)/i.test(text)) throw new Error(\"Site access challenge or denial\");\n      return new DOMParser().parseFromString(text,\"text/html\");\n    });\n  }\n  function novelLinks(doc){\n    var seen = {}, out = [];\n    Array.prototype.forEach.call(doc.querySelectorAll('a[href*=\"/novel/\"]'), function(a){\n      var url = abs(a.getAttribute(\"href\"));\n      if (!url || /\\/chapter[-/]/i.test(url) || seen[url]) return;\n      var title = clean(a);\n      if (!title) return;\n      seen[url] = true;\n      out.push({title:title,url:url});\n    });\n    return out;\n  }\n  var HOME_SECTIONS = [\n    {id:\"novel_lists\",label:\"Novel lists\",options:{section:\"latest_novels\"}},\n    {id:\"latest_release\",label:\"Latest Release\",options:{section:\"latest_release\"}},\n    {id:\"popular\",label:\"Most Popular\",options:{section:\"popular\"}},\n    {id:\"completed_novels\",label:\"Completed Novels\",options:{section:\"completed_novels\"}},\n    {id:\"latest_release_english\",label:\"Latest Release — English Novel\",options:{section:\"latest_release_english\"}},\n    {id:\"latest_release_chinese\",label:\"Latest Release — Chinese Novel\",options:{section:\"latest_release_chinese\"}},\n    {id:\"popular_completed\",label:\"Most Popular — Completed\",options:{section:\"popular_completed\"}}\n  ];\n  var HOME_PATHS = {\n    latest_novels:\"/sort/latest-novel\",\n    latest_release:\"/sort/latest-release\",\n    popular:\"/sort/most-popular\",\n    completed_novels:\"/sort/completed-novel\",\n    latest_release_english:\"/sort/latest-release/english-novel\",\n    latest_release_chinese:\"/sort/latest-release/chinese-novel\",\n    popular_completed:\"/sort/most-popular/completed\"\n  };\n  function getHomeSections(){ return HOME_SECTIONS.map(function(s){ return {id:s.id,label:s.label,options:{section:s.options.section}}; }); }\n  function scrapeHome(options){\n    options = options && typeof options === \"object\" ? options : {};\n    var section = options.section || \"popular\", path = HOME_PATHS[section];\n    if (!path) return Promise.resolve(fail(\"Unknown home section\"));\n    var url = BASE + path;\n    function fetchPage(target){\n      return getDoc(target).then(function(doc){ return {success:true,data:{contentType:\"novel\",title:clean(doc.querySelector(\"h1\")),items:novelLinks(doc),url:target}}; });\n    }\n    var page = Number(options.page || 1);\n    if (!isFinite(page) || page < 1 || Math.floor(page) !== page) return Promise.resolve(fail(\"Invalid page number\"));\n    if (page === 1) return fetchPage(url).catch(fail);\n    return getDoc(url).then(function(doc){\n      var target = \"\";\n      Array.prototype.forEach.call(doc.querySelectorAll(\"a[href]\"),function(a){\n        if (clean(a) === String(page)) { var href = abs(a.getAttribute(\"href\")); if (href && href.indexOf(BASE + path) === 0) target = href; }\n      });\n      if (!target) throw new Error(\"Requested page link is not exposed by the listing page\");\n      return fetchPage(target);\n    }).catch(fail);\n  }\n  function scrapeSearch(query){\n    var q = typeof query === \"string\" ? query : (query && (query.query || query.keyword)) || \"\";\n    return getDoc(BASE + \"/search?keyword=\" + encodeURIComponent(q)).then(function(doc){ return {success:true,data:{contentType:\"novel\",query:q,items:novelLinks(doc)}}; }).catch(fail);\n  }\n  function scrapeDetails(url){\n    return getDoc(abs(url)).then(function(doc){\n      var title = clean(doc.querySelector(\"h1\"));\n      var desc = \"\";\n      var summary = Array.prototype.find.call(doc.querySelectorAll(\"h2,h3,h4\"),function(h){ return /summary/i.test(clean(h)); });\n      if(summary){ var n=summary.nextElementSibling; while(n && !desc){ if(clean(n)) desc=clean(n); n=n.nextElementSibling; } }\n      var chapters = [];\n      Array.prototype.forEach.call(doc.querySelectorAll('a[href*=\"/chapter-\"]'),function(a){ var href=abs(a.getAttribute(\"href\")); var text=clean(a); if(href && text) chapters.push({title:text,url:href}); });\n      var dedup={}, unique=[]; chapters.forEach(function(c){ if(!dedup[c.url]){dedup[c.url]=1;unique.push(c);} });\n      return {success:true,data:{contentType:\"novel\",title:title,url:abs(url),description:desc,chapters:unique}};\n    }).catch(fail);\n  }\n  function scrapeChapters(url){\n    return scrapeDetails(url).then(function(r){ if(!r.success)return r; return {success:true,data:{contentType:\"novel\",url:r.data.url,chapters:r.data.chapters}}; });\n  }\n  function scrapePages(url){\n    return getDoc(abs(url)).then(function(doc){\n      var title=clean(doc.querySelector(\"h1\")), body=\"\";\n      var paras=Array.prototype.map.call(doc.querySelectorAll(\"p\"),clean).filter(function(t){return t.length>0;});\n      body=paras.join(\"\\n\\n\");\n      if(!body) return fail(\"No readable chapter paragraphs were found\");\n      var links=[]; Array.prototype.forEach.call(doc.querySelectorAll('a[href*=\"/chapter-\"]'),function(a){var h=abs(a.getAttribute(\"href\"));if(h)links.push({title:clean(a),url:h});});\n      return {success:true,data:{contentType:\"novel\",title:title,url:abs(url),content:body,chapterLinks:links}};\n    }).catch(fail);\n  }\n  return {scrapeHome:scrapeHome,getHomeSections:getHomeSections,scrapeSearch:scrapeSearch,scrapeDetails:scrapeDetails,scrapeChapters:scrapeChapters,scrapePages:scrapePages};\n})();\n\n/* HIKARI_QUERY_BRIDGE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper ||\n      typeof Scraper.scrapeHome !== \"function\" ||\n      Scraper.__hikariQueryBridgeWrapped) return;\n\n  var originalScrapeHome = Scraper.scrapeHome;\n  Scraper.scrapeHome = function (options, cookies, userAgent) {\n    if (options && typeof options === \"object\" &&\n        typeof options.query === \"string\") {\n      var incoming = options;\n      var queryOptions = {};\n      var parsed = null;\n      try { parsed = JSON.parse(incoming.query); } catch (ignored) {}\n\n      if (parsed && typeof parsed === \"object\" && !Array.isArray(parsed)) {\n        queryOptions = parsed;\n      } else {\n        queryOptions.section = incoming.query;\n      }\n\n      for (var key in incoming) {\n        if (Object.prototype.hasOwnProperty.call(incoming, key) && key !== \"query\") {\n          queryOptions[key] = incoming[key];\n        }\n      }\n      options = queryOptions;\n    }\n    return originalScrapeHome.call(this, options, cookies, userAgent);\n  };\n  Scraper.__hikariQueryBridgeWrapped = true;\n})();\n\n/* HIKARI_ADVANCED_ENGINE_V1 */\n;(function () {\n  if (typeof Scraper === \"undefined\" || !Scraper || Scraper.__hikariAdvancedV1) return;\n\n  var RATING_ONLY_RE = /^(?:10(?:\\.0)?|[0-9](?:\\.\\d{1,2})?)$/;\n  var GLUED_RATING_RE = /^(10(?:\\.0)?|[0-9]\\.\\d{1,2})(?=\\s*[A-Za-z\\u0600-\\u06FF])/;\n  var JUNK_IMG_PATH_RE = /(?:^|\\/)(?:avatar|avatars|logo|favicon|discord|spinner|loading|placeholder|pixel|blank|badge)(?:[/_.-]|$)/i;\n  var JUNK_LINK_RE = /^(?:#|javascript:|mailto:|tel:)/i;\n  var FULL_RES_KEYS = [\"original_url\", \"full_url\", \"high_res_url\", \"raw_url\", \"hd_url\", \"original\", \"full\"];\n  var PRIMARY_IMG_KEYS = [\"url\", \"img_url\", \"src\", \"image\", \"page\"];\n\n  function cleanText(v) {\n    return String(v == null ? \"\" : v)\n      .replace(/<[^>]+>/g, \" \")\n      .replace(/&nbsp;/gi, \" \")\n      .replace(/&amp;/gi, \"&\")\n      .replace(/&quot;/gi, '\"')\n      .replace(/&#39;|&apos;/gi, \"'\")\n      .replace(/\\s+/g, \" \")\n      .trim();\n  }\n\n  function splitTitleAndRating(raw) {\n    var s = cleanText(raw);\n    if (!s) return { title: \"\", rating: \"\" };\n    if (RATING_ONLY_RE.test(s)) return { title: \"\", rating: s };\n    var m = s.match(GLUED_RATING_RE);\n    if (m) return { title: s.slice(m[0].length).trim(), rating: m[1] };\n    return { title: s, rating: \"\" };\n  }\n\n  function isValidHttpUrl(u) {\n    return typeof u === \"string\" && /^https?:\\/\\//i.test(u.trim());\n  }\n\n  function isUsefulPageImage(u) {\n    if (!isValidHttpUrl(u)) return false;\n    var pathOnly = u.split(\"?\")[0].split(\"#\")[0];\n    return !JUNK_IMG_PATH_RE.test(pathOnly);\n  }\n\n  function isBetterTitle(nextTitle, curTitle) {\n    if (!nextTitle) return false;\n    if (!curTitle) return true;\n    var nextIsNum = RATING_ONLY_RE.test(nextTitle);\n    var curIsNum = RATING_ONLY_RE.test(curTitle);\n    if (curIsNum && !nextIsNum) return true;\n    if (!curIsNum && nextIsNum) return false;\n    return nextTitle.length > curTitle.length;\n  }\n\n  function normalizeItems(items) {\n    if (!Array.isArray(items)) return items;\n    var byUrl = Object.create(null);\n    var order = [];\n    for (var i = 0; i < items.length; i++) {\n      var item = items[i];\n      if (!item || typeof item !== \"object\") continue;\n      var url = typeof item.url === \"string\" ? item.url.trim() : \"\";\n      if (!url || JUNK_LINK_RE.test(url)) continue;\n      var copy = {};\n      for (var k in item) {\n        if (Object.prototype.hasOwnProperty.call(item, k)) copy[k] = item[k];\n      }\n      var parsed = splitTitleAndRating(copy.title || copy.name || \"\");\n      copy.title = parsed.title;\n      if (!copy.rating && parsed.rating) copy.rating = parsed.rating;\n      if (!copy.cover && typeof copy.image === \"string\") copy.cover = copy.image;\n      if (!copy.latestChapter && (copy.chapter || copy.lastChapter)) {\n        copy.latestChapter = cleanText(copy.chapter || copy.lastChapter);\n      }\n      if (typeof copy.cover === \"string\" && copy.cover.indexOf(\"data:image\") === 0) copy.cover = \"\";\n\n      var existing = byUrl[url];\n      if (!existing) {\n        byUrl[url] = copy;\n        order.push(copy);\n      } else {\n        if (!existing.cover && copy.cover) existing.cover = copy.cover;\n        if (!existing.rating && copy.rating) existing.rating = copy.rating;\n        if (!existing.latestChapter && copy.latestChapter) existing.latestChapter = copy.latestChapter;\n        if (isBetterTitle(copy.title, existing.title)) existing.title = copy.title;\n      }\n    }\n    return order.filter(function (x) { return Boolean(x.url && (x.title || x.rating)); });\n  }\n\n  function normalizeChapters(chapters) {\n    if (!Array.isArray(chapters)) return chapters;\n    var byUrl = Object.create(null);\n    var order = [];\n    for (var i = 0; i < chapters.length; i++) {\n      var ch = chapters[i];\n      if (!ch || typeof ch !== \"object\") continue;\n      var url = typeof ch.url === \"string\" ? ch.url.trim() : \"\";\n      if (!url || JUNK_LINK_RE.test(url)) continue;\n      var copy = {};\n      for (var k in ch) {\n        if (Object.prototype.hasOwnProperty.call(ch, k)) copy[k] = ch[k];\n      }\n      copy.title = cleanText(copy.title || copy.name || \"\");\n      var existing = byUrl[url];\n      if (!existing) {\n        byUrl[url] = copy;\n        order.push(copy);\n      } else if ((!existing.title && copy.title) || (copy.title && copy.title.length > existing.title.length)) {\n        existing.title = copy.title;\n      }\n    }\n    return order;\n  }\n\n  function pickBestPageUrl(entry) {\n    if (typeof entry === \"string\") return entry.trim();\n    if (!entry || typeof entry !== \"object\") return \"\";\n    var i, val;\n    for (i = 0; i < FULL_RES_KEYS.length; i++) {\n      val = entry[FULL_RES_KEYS[i]];\n      if (isValidHttpUrl(val)) return val.trim();\n    }\n    for (i = 0; i < PRIMARY_IMG_KEYS.length; i++) {\n      val = entry[PRIMARY_IMG_KEYS[i]];\n      if (isValidHttpUrl(val)) return val.trim();\n    }\n    return \"\";\n  }\n\n  function normalizePages(pages) {\n    if (!Array.isArray(pages)) return pages;\n    var seen = Object.create(null);\n    var out = [];\n    for (var i = 0; i < pages.length; i++) {\n      var raw = pages[i];\n      var bestUrl = pickBestPageUrl(raw);\n      if (!bestUrl || !isUsefulPageImage(bestUrl) || seen[bestUrl]) continue;\n      seen[bestUrl] = true;\n      if (raw && typeof raw === \"object\") {\n        var copy = {};\n        for (var k in raw) {\n          if (Object.prototype.hasOwnProperty.call(raw, k)) copy[k] = raw[k];\n        }\n        copy.url = bestUrl;\n        out.push(copy);\n      } else {\n        out.push({ url: bestUrl });\n      }\n    }\n    return out;\n  }\n\n  function enhanceResult(methodName, res) {\n    if (!res || typeof res !== \"object\" || !res.success || !res.data || typeof res.data !== \"object\") return res;\n    var d = res.data;\n    if (methodName === \"scrapeHome\" || methodName === \"scrapeSearch\") {\n      if (Array.isArray(d.items)) d.items = normalizeItems(d.items);\n      if (Array.isArray(d.results)) d.results = normalizeItems(d.results);\n      if (Array.isArray(d.latestChapters)) d.latestChapters = normalizeChapters(d.latestChapters);\n    } else if (methodName === \"scrapeDetails\") {\n      if (typeof d.title === \"string\") {\n        var parsed = splitTitleAndRating(d.title);\n        if (parsed.title) d.title = parsed.title;\n        if (!d.rating && parsed.rating) d.rating = parsed.rating;\n      }\n      if (typeof d.description === \"string\") d.description = cleanText(d.description);\n      if (Array.isArray(d.chapters)) d.chapters = normalizeChapters(d.chapters);\n    } else if (methodName === \"scrapeChapters\") {\n      if (Array.isArray(d.chapters)) d.chapters = normalizeChapters(d.chapters);\n    } else if (methodName === \"scrapePages\") {\n      if (Array.isArray(d.pages)) d.pages = normalizePages(d.pages);\n      if (Array.isArray(d.images)) d.images = normalizePages(d.images);\n    }\n    return res;\n  }\n\n  function wrapMethod(name) {\n    var orig = Scraper[name];\n    if (typeof orig !== \"function\") return;\n    Scraper[name] = function () {\n      var out;\n      try {\n        out = orig.apply(this, arguments);\n      } catch (err) {\n        return { success: false, error: String((err && err.message) || err) };\n      }\n      if (out && typeof out.then === \"function\") {\n        return out.then(\n          function (res) { return enhanceResult(name, res); },\n          function (err) { return { success: false, error: String((err && err.message) || err) }; }\n        );\n      }\n      return enhanceResult(name, out);\n    };\n  }\n\n  [\"scrapeHome\", \"scrapeSearch\", \"scrapeDetails\", \"scrapeChapters\", \"scrapePages\"].forEach(wrapMethod);\n  Scraper.__hikariAdvancedV1 = true;\n})();\n",
+  "home_sections": [
+    {
+      "id": "novel_lists",
+      "label": "Latest Novels",
+      "options": {
+        "section": "latest_novels"
+      }
+    },
+    {
+      "id": "latest_release",
+      "label": "Latest Release",
+      "options": {
+        "section": "latest_release"
+      }
+    },
+    {
+      "id": "popular",
+      "label": "Most Popular",
+      "options": {
+        "section": "popular"
+      }
+    },
+    {
+      "id": "completed_novels",
+      "label": "Completed Novels",
+      "options": {
+        "section": "completed_novels"
+      }
+    },
+    {
+      "id": "latest_release_english",
+      "label": "Latest Release — English Novel",
+      "options": {
+        "section": "latest_release_english"
+      }
+    },
+    {
+      "id": "latest_release_chinese",
+      "label": "Latest Release — Chinese Novel",
+      "options": {
+        "section": "latest_release_chinese"
+      }
+    },
+    {
+      "id": "popular_completed",
+      "label": "Most Popular — Completed",
+      "options": {
+        "section": "popular_completed"
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "title": "Latest Novels",
+      "query": "{\"section\":\"latest_novels\"}"
+    },
+    {
+      "title": "Latest Release",
+      "query": "{\"section\":\"latest_release\"}"
+    },
+    {
+      "title": "Most Popular",
+      "query": "{\"section\":\"popular\"}"
+    },
+    {
+      "title": "Completed Novels",
+      "query": "{\"section\":\"completed_novels\"}"
+    },
+    {
+      "title": "Latest Release — English Novel",
+      "query": "{\"section\":\"latest_release_english\"}"
+    },
+    {
+      "title": "Latest Release — Chinese Novel",
+      "query": "{\"section\":\"latest_release_chinese\"}"
+    },
+    {
+      "title": "Most Popular — Completed",
+      "query": "{\"section\":\"popular_completed\"}"
+    }
+  ]
+}

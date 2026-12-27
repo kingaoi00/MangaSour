@@ -1,0 +1,13 @@
+{
+  "server_id": "hijala",
+  "version": 1,
+  "file_name": "hijala.js",
+  "links": {
+    "baseUrl": "https://hijala.com",
+    "checkUrl": "https://hijala.com/manga/"
+  },
+  "status": "no-adapter-in-archive",
+  "js_scrape": "",
+  "home_sections": [],
+  "tabs": []
+}
